@@ -1,0 +1,4 @@
+"macro","params","n_params","n_calls","calls","n_lines","has_doc","source_file"
+"std(var)","var",1,2,"std(|report(",1,FALSE,"mylib.sas"
+"util(ds)","ds",1,2,"std(|report(",0,FALSE,"mylib.sas"
+"report(ds)","ds",1,2,"std(|report(",0,FALSE,"mylib.sas"

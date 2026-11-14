@@ -1,0 +1,718 @@
+/* =============================================================================
+ * ct-base · 工作台统一设计令牌 (Design Tokens)
+ * -----------------------------------------------------------------------------
+ * 全家族工作台**强制共享**的 CSS 自定义属性。规则（详见 ct-base/references/workbench_ui.md §3）：
+ *   1. 结构令牌（--wb-* 前缀）名称与取值**全家族一致**，禁止各技能自造别名
+ *      （旧实现混用 --brand / --accent / --navy 属违规，须迁移到 --wb-brand 等）。
+ *   2. 品牌识别只通过「品牌预设」覆盖 --wb-brand / --wb-brand-2 / --wb-brand-soft
+ *      三个变量；结构令牌（间距/圆角/字体/阴影/状态色/底纹）一律不改。
+ *   3. 预设由 <html data-brand="..."> 选择；未设时回退 clinical-blue。
+ *   4. 禁止 emoji 当图标/文案（含状态文案），图标一律内联 SVG，状态用色块+文字。
+ * ========================================================================== */
+
+/* ---- 结构令牌：所有技能一致（勿改） ---- */
+:root{
+  /* 字体 */
+  --wb-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+             "PingFang SC", "Microsoft YaHei", sans-serif;
+  --wb-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* 字号梯度（结构令牌，全家族一致；组件禁止裸 px，统一走 var(--wb-fs-*)）
+   * 命名按大小递减：xl>lg>base>sm>xs>2xs；对应 workbench_ui.md §4.5 字号梯度表。
+   * 注：--wb-fs-sm 同时覆盖原 14px 与 14.5px（0.5px 差异无视觉影响，统一收敛）；
+   *     --wb-fs-2xs(11px) 仅限非交互的辅助徽章/角标，正文与可点击元素禁止低于 --wb-fs-xs(13px)。 */
+  --wb-fs-2xl:  24px;   /* hero 大标题（页面主视觉，最大档） */
+  --wb-fs-xl:   21px;   /* 页面/节点大标题（22px 收敛至此） */
+  --wb-fs-lg:   16px;   /* 顶栏主标题 h1 */
+  --wb-fs-base: 15px;   /* 正文基准（body） */
+  --wb-fs-sm:   14px;   /* 卡片/面板标题、列表、tab、按钮、主交互文字（含 14.5 收敛） */
+  --wb-fs-xs:   13px;   /* 表格、副信息、状态 pill、副标题、声明条 */
+  --wb-fs-2xs:  11px;   /* 微标注徽章/角标/tag（仅辅助，非交互） */
+
+  /* 圆角 */
+  --wb-radius:    14px;
+  --wb-radius-sm: 10px;
+  --wb-radius-lg: 20px;
+  --wb-radius-pill: 999px;
+
+  /* 间距 */
+  --wb-gap:   16px;
+  --wb-pad:   20px;
+  --wb-pad-sm:12px;
+  /* 顶栏+声明条总高：JS 实测顶栏高度后写回（style.setProperty），此处仅供 CSS 静态回退。
+     侧栏/内容区用 calc(100vh - var(--wb-chrome-h)) 吸顶时依赖本值，禁写死 104px。 */
+  --wb-chrome-h: 104px;
+  /* 纯顶栏高（不含声明条）：侧栏 sticky top / height、移动端吸顶横条 top 统一引用（§5.6.5）。
+     A/AB/B 档默认 64px；顶栏 padding/logo 调整导致实际高度变化时，改此处即全家族同步，禁写死 64px。 */
+  --wb-topbar-h: 64px;
+
+  /* 阴影 */
+  --wb-shadow:   0 6px 24px rgba(15,23,42,.08);
+  --wb-shadow-sm:0 2px 8px  rgba(15,23,42,.06);
+  /* 超轻阴影档（§19.2 token 化，2026-11-14 当晚补）：卡片/面板最浅投影，ink 派生随档位自适应；
+     替换内联 rgba(15,37,53,.04/.05) / rgba(15,23,42,.05) 一类裸值。深主题见下方覆盖。 */
+  --wb-shadow-xs:0 2px 10px color-mix(in srgb, var(--wb-ink) 5%, transparent);
+  /* 中档投影（2026-11-14 当晚补，§19.2 扩展）：modal / composer 类浮起元素；
+     深色投影一律用字面黑或 ink 派生（color-mix），禁止裸 rgba(15,23,42,.15) 一类。 */
+  --wb-shadow-md:0 12px 40px rgba(15,23,42,.15);
+  /* 模态遮罩 scrim（§19.2 扩展）：覆盖全屏的半透明压暗层 */
+  --wb-scrim:rgba(15,23,42,.45);
+  /* 表面 tint（§19.2 扩展）：面板内轻量底色填充（cmdbox 等），ink 派生随档位自适应 */
+  --wb-surface-tint:color-mix(in srgb, var(--wb-ink) 6%, transparent);
+  /* 代码块表面（§19.2 扩展）：内联代码/预格式块的深底与描边，与正文浅底解耦 */
+  --wb-code-bg:#10242f; --wb-code-border:rgba(15,37,53,.2);
+
+  /* 状态语义色（与业务品牌解耦，全家族统一）
+     §32.5：--wb-ok / -warn / -err 供状态点、图形、描边（≥3 即可）；
+     作【文字】必须用 -fg 变体——panel / bg / soft / *-bg 四面实测 ≥4.5。 */
+  --wb-ok:   #059669;
+  --wb-warn: #d97706;
+  --wb-err:  #dc2626;
+  --wb-ok-bg:   #ecfdf5;
+  --wb-warn-bg: #fffbeb;
+  --wb-err-bg:  #fef2f2;
+  /* 文字专用语义色（light）：同色相压深至**全部六面**最小 ≥4.5（逐面实测）
+     面 = panel / bg / bg-2 / brand-soft(root) / brand-soft(A #EAF2FB) / brand-soft(B #FFEADD)。
+     B 档 soft 是暖亮底，比 root/A 更亮 → 只按 root/A 定值会卡在 4.47–4.49（差 0.03）。 */
+  --wb-ok-fg:   #036b4c;   /* 六面最小 5.63（panel 6.54 / bg 6.14 / bg-2 5.87 / soft-root 6.01 / soft-A 5.79 / soft-B 5.63） */
+  --wb-warn-fg: #8f4d04;   /* 六面最小 5.59（panel 6.50 / bg 6.10 / bg-2 5.83 / soft-root 5.97 / soft-A 5.75 / soft-B 5.59） */
+  --wb-err-fg:  #c81e1e;   /* 六面最小 5.94（panel 5.74 / bg 5.39 / soft-B 5.94；B 档 warm 底对红色友好） */
+
+  /* 顶栏状态 pill 混合基（§19.2 增补）：与 --wb-on-topbar 配对使用。
+     A/AB 深顶栏取深墨 → 白字；B 档浅渐变顶栏在 ct-tier-b 块覆盖为浅色 → 墨字。
+     禁止叶子把 --wb-ink 直接当混合基（B 档会退化为深底墨字，四态对比度全 FAIL）。 */
+  --wb-pill-base:#0f172a;
+
+  /* 顶栏 ghost 描边（§19.2 增补，2026-11-14）：透明底形态下，描边须与**顶栏渐变本身**
+     达 ≥3:1，故不能复用实底形态的「边框 30%」——后者只需与按钮底区分，叠在 4% 实底上
+     与顶栏几乎同明度（实测 #575C6A on #1657AB = 1.07:1，近乎隐形）。
+     取值按渐变**最亮端**折算：A 档右端 80%→3.26:1 / B 档暗端 80% 墨→3.23:1；
+     A 与 B 共用 80%，方向由 --wb-on-topbar（白 / 墨）自动反转；AB 档右端更亮，单列 85%。 */
+  --wb-topbar-hairline: color-mix(in srgb, var(--wb-on-topbar) 80%, var(--wb-pill-base));
+
+  /* 列表卡片动作统一右列锚点（§11 增补）：右上角/右下角动作共用同一右边缘；
+     叶子按实际按钮宽覆盖 --wb-cardact-gutter，禁止写死 right:54px 之类避让值。 */
+  --wb-cardact-right:10px;
+  --wb-cardact-gutter:0px;
+
+  /* 中性文本/底纹（可被品牌预设微调） */
+  --wb-ink:  #0f172a;
+  --wb-sub:  #5b6776;
+  --wb-muted:#94a2b0;
+  --wb-bg:   #f5f8fc;
+  --wb-panel:#ffffff;
+  --wb-line: #e4e9f0;
+  /* 表单控件边界（WCAG 1.4.11 要求对相邻色 ≥3:1）。--wb-line(#e4e9f0)=1.22:1
+     只有「分隔线」语义，不能拿来当输入框/选择器边界；控件边界一律用本令牌。 */
+  --wb-field-line:#7f8c9b;
+  --wb-line-soft:#eef2f7;
+  --wb-row-hover:#eff6ff;          /* 列表行 hover / 选中底纹（组件用） */
+  --wb-row-sel:  #eff6ff;
+  --wb-bg-2:     #eef3fa;          /* 分区/渐变用：比 --wb-bg 深一档的页面背景 */
+  --wb-row-alt:  #f6f9fd;          /* 列表斑马纹：交替行底色 */
+  --wb-topbar-bg:linear-gradient(90deg, var(--wb-brand), var(--wb-brand-2)); /* 顶栏品牌渐变实心条 */
+  --wb-topbar-ink:#ffffff;          /* 顶栏标题/图标色 */
+  --wb-topbar-sub:rgba(255,255,255,.82); /* 顶栏副标题色 */
+  --wb-on-topbar:#ffffff;           /* 顶栏上控件（按钮/语言/状态）文字·图标·边框色 */
+
+  /* 品牌三连（默认 clinical-blue，由 data-brand 覆盖） */
+  --wb-brand:      #2563eb;
+  --wb-brand-2:    #0ea5e9;
+  --wb-brand-soft: #eff6ff;
+
+  /* 品牌衍生（由 --wb-brand 自动算，一般无需覆盖）
+     §19.2 / §32.4：--wb-brand-deep / -line / -tint 必须在 :root 兜底定义，
+     否则未覆盖的预设（clinical-*）下 var() 静默失效，或迫使共享件写
+     var(--wb-brand-deep, …) 回退掩盖缺失（THEME-TOKEN-UNDEFINED 作用域盲区）。 */
+  --wb-brand-ink:  #195fb8;   /* 品牌强调文字专用：比 --wb-brand(#2563eb) 深一档，
+                                 六面最小 5.52（soft-A #EAF2FB；root soft 5.72 / panel 6.23）。
+                                 原 var(--wb-brand) 在 tier-a 下 = #1C6DD0 → soft-A 仅 4.48 FAIL。
+                                 B 档由 ct-tier-b 块覆盖为深墨 #1F2430（vivid/柔橙上白字均 FAIL）。 */
+  --wb-on-brand:   #ffffff;
+  --wb-brand-deep:#1d4ed8;   /* 默认 clinical-blue 深色端（档位块覆盖） */
+  --wb-brand-line:#c7d7f5;
+  --wb-brand-tint:#eff6ff;
+}
+
+/* ---- 品牌预设：仅改 --wb-brand / -2 / -soft / 少量中性色 ---- */
+:root[data-brand="clinical-blue"]{
+  --wb-brand:#2563eb; --wb-brand-2:#0ea5e9; --wb-brand-soft:#eff6ff;
+  --wb-bg:#f5f8fc; --wb-panel:#ffffff; --wb-line:#e4e9f0; --wb-ink:#0f172a; --wb-sub:#5b6776;
+}
+:root[data-brand="clinical-indigo"]{   /* ct-advisor 既有蓝玻璃风，统一到 wb- 体系 */
+  --wb-brand:#1C6DD0; --wb-brand-2:#5B9BD5; --wb-brand-soft:#eef1fb;
+  --wb-bg:#eef1fb; --wb-bg-2:#e3e9f6; --wb-panel:rgba(255,255,255,.92);
+  --wb-line:rgba(28,109,208,.20); --wb-ink:#0f2535; --wb-sub:#5a7184;
+}
+:root[data-brand="academic-navy"]{     /* ct-literature 学术藏青+金 */
+  --wb-brand:#1c3a5c; --wb-brand-2:#3d6b9c; --wb-brand-soft:#eef4fa;
+  --wb-bg:#eef2f7; --wb-panel:#ffffff; --wb-line:#dbe3ec; --wb-ink:#1a2430;
+  /* 品牌衍生（§4.6-7 左深右浅语法）：deep 与 seed 同值，顶栏保持同色相轻微渐变，
+     两端白字均 ≥4.5；--wb-brand-deep 缺失会让 connecting 态 color-mix 静默退化。 */
+  --wb-brand-deep:#1c3a5c; --wb-brand-line:#c6d8ea; --wb-brand-tint:#f2f7fc;
+  --wb-topbar-bg:linear-gradient(90deg,#1c3a5c,#3d6b9c);
+  /* 强调金（§4.6-8）：#a8843c(3.48) → #876a30，panel/bg/soft 三面最小 4.52。
+     只作文字/描边，禁实底（§4.6-3 vivid 承识别、ramp 承文字）。 */
+  --wb-accent-gold:#876a30;            /* 学术强调色，仅 literature 用 */
+  /* 中性文本与语义色定稿：同色相压深至 panel/bg/soft 三面最小均 ≥4.5（逐面实测）。
+     --wb-sub : #6b7a8a(白底 4.40) → #5b6776  (min 5.12)
+     --wb-muted: #94a2b0(2.32)     → #5f7081  (min 4.53)
+     --wb-ok  : #059669(3.77)      → #047c57  (min 4.64)
+     --wb-warn: #d97706(3.19)      → #a45a05  (min 4.62)
+     顶栏 pill 走 §19.2 color-mix 配方，不受本组取值影响。 */
+  --wb-sub:#5b6776; --wb-muted:#5f7081;
+  --wb-ok:#047c57; --wb-warn:#a45a05;
+}
+/* 学术金 dark 反相：原 #876a30 在 dark panel(#16213a) 仅 3.15:1（<4.5），
+   按同色相提亮至 #d4ad6a（panel 6.9 / bg 7.6）。仅 academic-navy 预设消费。 */
+:root[data-theme="dark"][data-brand="academic-navy"]{ --wb-accent-gold:#d4ad6a; }
+:root[data-brand="clinical-teal"]{
+  --wb-brand:#0e7490; --wb-brand-2:#06b6d4; --wb-brand-soft:#e6f3f7;
+  --wb-bg:#f2f7f8; --wb-panel:#ffffff; --wb-line:#dce8ea; --wb-ink:#0f2a30; --wb-sub:#557079;
+}
+:root[data-brand="ct-hub"]{          /* ct-base 内部落地页 hub（静态单文件，非工作台）。hub 单文件禁 <link> 本表，
+                                       按 workbench_ui.md §4.2 对齐基线以**值级复制**消费本行（--node/--loop/软底），
+                                       不经过 data-brand 管线；技能工作台禁止选用本预设。 */
+  --wb-brand:#3C3489; --wb-brand-2:#6B5FC7; --wb-brand-soft:#EFEDFB;
+  --wb-bg:#F7F8FB; --wb-panel:#ffffff; --wb-line:#E2E5EE; --wb-ink:#1F2430; --wb-sub:#6B7280;
+}
+
+/* ---- 档位预设 A/B（工作台经 <html data-brand="ct-tier-a|ct-tier-b|ct-tier-ab"> 消费，固定值见 §4.6）----
+ * 与 ct-hub 预设（line 101）同源（A=#1C6DD0 / B 识别色=#E8770B），但**走 data-brand 管线注入**本表；
+ * ct-hub 预设仍仅 hub 静态单文件值级复制使用，技能工作台禁止选用。
+ * 分层铁律「ramp 承文字、vivid 承识别」：B 档 --wb-brand=#E8770B（vivid 识别色，仅 Logo/色块/图例/
+ * 卡片顶条/边框）；文字承载面一律深墨字 #1F2430（柔橙/vivid 上白字均 FAIL，见 §4.6 #5）。 */
+
+:root[data-brand="ct-tier-a"]{
+  --wb-brand:#1C6DD0; --wb-brand-2:#4A8FD4; --wb-brand-soft:#EAF2FB;
+  --wb-brand-deep:#1657AB; --wb-brand-tint:#F3F8FF;
+  --wb-brand-line:#CADDF4; --wb-brand-decor:#7FB0E0;
+  --wb-topbar-bg:linear-gradient(90deg,#1657AB,#1C6DD0);   /* O2 统一语法「左深右浅」：deep→seed，白字 7.03→5.06 均达标 */
+  --wb-topbar-ink:#ffffff; --wb-topbar-sub:rgba(255,255,255,.82); --wb-on-topbar:#ffffff;
+  --wb-on-brand:#ffffff;
+}
+:root[data-theme="dark"][data-brand="ct-tier-a"]{ --wb-brand:#5B9BD5; --wb-brand-soft:#1C2C42; }
+
+:root[data-brand="ct-tier-b"]{
+  --wb-brand:#E8770B;            /* vivid 识别色：Logo/色块/图例/卡片顶条/边框，禁作文字底 */
+  --wb-brand-2:#C7763C; --wb-brand-soft:#FFEADD;
+  --wb-brand-deep:#8B4506; --wb-brand-tint:#FFF5EF;
+  --wb-brand-line:#F7D2BB; --wb-brand-decor:#DA8D5A;
+  --wb-brand-ink:#1F2430;       /* B 档文字承载面一律深墨字（vivid/柔橙上白字均 FAIL） */
+  --wb-on-brand:#1F2430;
+  --wb-topbar-bg:linear-gradient(90deg,#E98A2E,#EDC49B);  /* G2f' 浅橙渐变（右端保留橙味，L* 66.3→81.8 单调递增），墨字 6.01→9.58 */
+  --wb-topbar-ink:#1F2430; --wb-topbar-sub:rgba(31,36,48,.90); --wb-on-topbar:#1F2430;
+  --wb-pill-base:#F4F5F7;       /* 浅底基准色：pill 底须浅、配墨字（§19.2）。不再等于顶栏末端色——顶栏右端已改保留橙味 #EDC49B */
+  --wb-accent-mint:#9FE1CB;     /* 图标/Logo 点缀色（仅图形内关键节点实底，配深墨字；禁入 chrome，见 §4.6-8） */
+}
+:root[data-theme="dark"][data-brand="ct-tier-b"]{ --wb-brand:#BD7039; --wb-brand-soft:#3a2410; --wb-on-brand:#1F2430; }
+
+:root[data-brand="ct-tier-ab"]{   /* 覆盖全档（混合工作台）：顶栏 A→B 渐变白字 */
+  --wb-brand:#1C6DD0; --wb-brand-2:#9C4E02; --wb-brand-soft:#F0F1FB;
+  --wb-brand-deep:#1657AB;      /* 沿用 A 档 ramp 末端：缺此值 connecting 态 color-mix 会退化为透明底 */
+  --wb-brand-tint:#F3F8FF;
+  --wb-pill-base:#0f172a;       /* 深顶栏 → 深底白字（§19.2） */
+  --wb-topbar-bg:linear-gradient(90deg,#1657AB,#B25E0A);   /* 跨档 A→B 语序「左深右浅」：左取 A deep → 右取 hub tier-AB 节点同源橙（白字 7.03→4.67，为白字路线最亮可用值） */
+  --wb-topbar-ink:#ffffff; --wb-topbar-sub:rgba(255,255,255,.85); --wb-on-topbar:#ffffff;
+  --wb-on-brand:#ffffff;
+  --wb-topbar-hairline:color-mix(in srgb, var(--wb-on-topbar) 85%, var(--wb-pill-base)); /* 右端橙 L* 更高 → 需 85% 才达 3.41:1（§19.2） */
+}
+
+/* B 档顶栏 chrome：G2f 浅渐变顶栏 → 墨字 / 墨描边 / 深色半透明底（覆盖模板默认白字白描边） */
+/* G2f 柔橙主按钮 + 墨字（**仅主操作钮 .primary**；顶栏 .wb-btn 由下方顶栏规则收口）
+   2026-11-14 修正：原选择器 `:not(.wb-btn-ghost)` 把所有非 ghost 按钮都染成柔橙，
+   导致同一操作组出现多个同色同权按钮，主操作无法辨认，并覆盖了 wb-btn-danger 红边。
+   现收口为只染 .primary（§30.1 / §4.6 按钮层级收口）。 */
+:root[data-brand="ct-tier-b"] .wb-btn.primary{ background:#E98A2E; border-color:#E98A2E; color:#1F2430; }
+:root[data-brand="ct-tier-b"] .wb-btn.primary:hover{ filter:brightness(1.04); color:#1F2430; }
+/* 次级按钮回归中性白底，层级由「实底 vs 描边」建立 */
+:root[data-brand="ct-tier-b"] .wb-btn:not(.primary):not(.wb-btn-ghost):not(.wb-btn-danger){
+  background:var(--wb-panel); border-color:var(--wb-line); color:var(--wb-ink); }
+:root[data-brand="ct-tier-b"] .wb-btn:not(.primary):not(.wb-btn-ghost):not(.wb-btn-danger):hover{
+  background:var(--wb-row-hover); border-color:var(--wb-brand-line); color:var(--wb-brand-deep); }
+/* 顶栏中性控件（§5.2 / §19.2）：一律 color-mix(…, --wb-pill-base) 实底，禁 rgba 硬编码
+   半透明白/墨——半透明底 alpha≠255 会让「深/浅」判据失效（§19.2）。
+   2026-11-14 收敛：此前 .wb-btn 用 4%、.wb-lang / #wb-cthome 用 6%、#wb-bug 完全缺规则，
+   三个控件在 B 档橙色顶栏上呈三种底色（近白 / 近白 / 叶子内联的半透明墨），同排不统一。
+   现四档统一为 底 4% / hover 10% / 边框 30% / hover 边框 45%，选择器按「顶栏内中性控件」收口；
+   #wb-lang / #wb-bug / #wb-cthome 同时给 id 与类两种写法——家族里两种都存在（ct-sas2r 的
+   三个钮只有 id 没有 class，ct-sdtm 等有 class），只写类会漏、只写 id 会漏另一批。 */
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-btn,
+:root[data-brand="ct-tier-b"] .wb-lang,
+:root[data-brand="ct-tier-b"] #wb-lang,
+:root[data-brand="ct-tier-b"] #wb-bug,
+:root[data-brand="ct-tier-b"] #wb-cthome{
+  background:color-mix(in srgb,var(--wb-on-topbar) 4%,var(--wb-pill-base));
+  border-color:color-mix(in srgb,var(--wb-on-topbar) 30%,var(--wb-pill-base));
+  color:var(--wb-on-topbar); }
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-btn:hover,
+:root[data-brand="ct-tier-b"] .wb-lang:hover,
+:root[data-brand="ct-tier-b"] #wb-lang:hover,
+:root[data-brand="ct-tier-b"] #wb-bug:hover,
+:root[data-brand="ct-tier-b"] #wb-cthome:hover{
+  background:color-mix(in srgb,var(--wb-on-topbar) 10%,var(--wb-pill-base));
+  border-color:color-mix(in srgb,var(--wb-on-topbar) 45%,var(--wb-pill-base));
+  color:var(--wb-on-topbar); }
+:root[data-brand="ct-tier-b"] .wb-spinner{ border-color:rgba(31,36,48,.30); border-top-color:#1F2430; }
+:root[data-brand="ct-tier-b"] .wb-navitem.active{ color:#1F2430; }
+:root[data-brand="ct-tier-b"] .wb-lite-notice{ background:linear-gradient(90deg,#FFF5EF,#F4F5F7); }
+
+/* ===== A / AB 档顶栏控件 ghost 形态（§19.2 增补，2026-11-14 用户裁定） =====
+ * 背景：A 档深蓝顶栏上，「4% 白 + 96% 深墨」实底 ≈ #19202C，与顶栏左端仅 2.28:1，
+ * 视觉上是一块近黑的凹陷块。改为透明底 + hairline 描边：白字直接落在品牌渐变上
+ * （7.04→5.01:1），顶栏整片不被切碎，hover 落 10% 实底给出按压反馈。
+ * 范围：**仅 A / AB 档**。B 档浅橙顶栏上透明底需 80% 墨描边才可见，反而比浅实底生硬，
+ * 故 B 档维持上方实底配方（用户 2026-11-14 明确「只在 A 档启用」）。
+ * pill：默认态并入 ghost（模板原本即 transparent，此处统一描边令牌）；四态 ok/warn/err/
+ * connecting 仍走语义实底——语义靠底色承载，不可透明化。
+ * 选择器与 B 档块同构（类 + id 双写，家族两种写法都存在）；特异性高于叶子内联的
+ * `.wb-topbar .wb-btn{…4%…}`，故令牌落地即全线生效，叶子无需逐个改写内联旧值。 */
+:root[data-brand="ct-tier-a"] .wb-topbar .wb-btn:not(.primary):not(.wb-btn-danger),
+:root[data-brand="ct-tier-ab"] .wb-topbar .wb-btn:not(.primary):not(.wb-btn-danger),
+:root[data-brand="ct-tier-a"] .wb-lang, :root[data-brand="ct-tier-ab"] .wb-lang,
+:root[data-brand="ct-tier-a"] #wb-lang, :root[data-brand="ct-tier-ab"] #wb-lang,
+:root[data-brand="ct-tier-a"] #wb-bug, :root[data-brand="ct-tier-ab"] #wb-bug,
+:root[data-brand="ct-tier-a"] #wb-cthome, :root[data-brand="ct-tier-ab"] #wb-cthome{
+  background:transparent;
+  border-color:var(--wb-topbar-hairline);
+  color:var(--wb-on-topbar); }
+:root[data-brand="ct-tier-a"] .wb-topbar .wb-btn:not(.primary):not(.wb-btn-danger):hover,
+:root[data-brand="ct-tier-ab"] .wb-topbar .wb-btn:not(.primary):not(.wb-btn-danger):hover,
+:root[data-brand="ct-tier-a"] .wb-lang:hover, :root[data-brand="ct-tier-ab"] .wb-lang:hover,
+:root[data-brand="ct-tier-a"] #wb-lang:hover, :root[data-brand="ct-tier-ab"] #wb-lang:hover,
+:root[data-brand="ct-tier-a"] #wb-bug:hover, :root[data-brand="ct-tier-ab"] #wb-bug:hover,
+:root[data-brand="ct-tier-a"] #wb-cthome:hover, :root[data-brand="ct-tier-ab"] #wb-cthome:hover{
+  background:color-mix(in srgb,var(--wb-on-topbar) 10%,var(--wb-pill-base));
+  border-color:var(--wb-topbar-hairline);
+  color:var(--wb-on-topbar); }
+:root[data-brand="ct-tier-a"] .wb-topbar .wb-pill:not(.warn):not(.err):not(.connecting),
+:root[data-brand="ct-tier-ab"] .wb-topbar .wb-pill:not(.warn):not(.err):not(.connecting){
+  background:transparent;
+  border-color:var(--wb-topbar-hairline);
+  color:var(--wb-on-topbar); }
+
+
+/* 档位徽标（工作台可挂「A 档 / B 档」身份标签，ramp100 底 + ramp700 字，≥4.5:1） */
+.wb-tier-a{background:#EAF2FB;color:#1657AB;border:1px solid #CADDF4}
+.wb-tier-b{background:#FFEADD;color:#8B4506;border:1px solid #F7D2BB}
+
+/* ---- 深主题（可选，主色不变，仅底纹反转） ---- */
+:root[data-theme="dark"]{
+  --wb-bg:#0f172a; --wb-bg-2:#0b1220; --wb-panel:#16213a; --wb-line:#26334d;
+  --wb-ink:#e7edf6; --wb-sub:#9fb0c3; --wb-muted:#64748b;
+  /* 控件边界（dark）：深底上仍需 ≥3:1，故与 light 同值（rgb 不变，panel 变深 → 对比上升） */
+  --wb-field-line:#7f8c9b;
+  --wb-shadow:0 6px 24px rgba(0,0,0,.35); --wb-shadow-sm:0 2px 8px rgba(0,0,0,.28);
+  --wb-shadow-xs:0 2px 10px rgba(0,0,0,.2);
+  --wb-shadow-md:0 12px 40px rgba(0,0,0,.45);
+  --wb-scrim:rgba(0,0,0,.55);
+  /* dark：surface tint 改为轻微压暗（ink 在 dark 为浅色，不能直接 mix 出浅 tint） */
+  --wb-surface-tint:rgba(0,0,0,.18);
+  --wb-code-bg:#0a161d; --wb-code-border:rgba(255,255,255,.12);
+  --wb-ok-bg:#06281d; --wb-warn-bg:#2a1f06; --wb-err-bg:#2a0f0f;
+  /* 文字专用语义色（dark）：反相提亮，保持 -bg 面上 ≥4.5 */
+  --wb-ok-fg:#34d399; --wb-warn-fg:#fbbf24; --wb-err-fg:#f87171;
+  --wb-bg-2:#0b1220; --wb-row-alt:#13203a;
+  /* 品牌令牌（dark）：亮色主色不变会整体偏暗（--wb-brand #2563eb 在 panel 面仅
+     3.10:1、--wb-brand-deep #1d4ed8 仅 2.39:1），故按同色相提亮反相。
+     逐面实测（正确阈值 0.04045；panel / bg / bg-2 / brand-soft）：
+       --wb-brand / -brand-deep  #60a5fa → 6.29 / 7.02 / 7.36 / soft(tier-a) 5.55
+         （deep 与 brand 同值：原拟 #4f8ef7 在 tier-a soft 面 #1C2C42 上仅 4.40，
+           差 0.1；soft 面比 panel 面更严，须以 soft 面为准定值）
+       --wb-brand-2   #38bdf8 → 7.47 / 8.33 / 8.74（顶栏渐变右端，白字对比另计）
+     --wb-brand-ink 取浅蓝白：作为 var() 链末端而非直给 hex，故机检按「不可解析」
+     跳过；色值实测 panel 11.26 / bg 12.56 / bg-2 13.18 / soft_a 9.93 / soft_b 10.27。 */
+  --wb-brand:#60a5fa; --wb-brand-2:#38bdf8; --wb-brand-deep:#60a5fa;
+  --wb-brand-ink:#bfdbfe;
+  --wb-topbar-bg:linear-gradient(90deg, var(--wb-brand), var(--wb-brand-2));
+  --wb-topbar-ink:#ffffff; --wb-topbar-sub:rgba(255,255,255,.8); --wb-on-topbar:#ffffff;
+}
+
+/* ---- 基础排版（所有工作台继承，禁止各技能重定义 body 背景/字体裸值） ---- */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--wb-font); font-size:var(--wb-fs-base); color:var(--wb-ink); background:var(--wb-bg);
+  line-height:1.6; min-height:100vh; -webkit-tap-highlight-color:transparent;
+}
+
+/* ---- 按钮语义变体（§29.3 分级；类名驱动，禁止页面按 id 硬编码覆盖）----
+ * B 档主按钮色值由 §4.6 固定，此处只定义次级 / 危险两档的层级表达。 */
+.wb-btn.wb-btn-ghost{background:var(--wb-panel);border-color:var(--wb-line);color:var(--wb-ink)}
+.wb-btn.wb-btn-ghost:hover{border-color:var(--wb-brand-deep);color:var(--wb-brand-deep);box-shadow:var(--wb-shadow-sm)}
+.wb-btn.wb-btn-danger{border-color:var(--wb-err);color:var(--wb-err-fg);background:var(--wb-panel)}
+.wb-btn.wb-btn-danger:hover{background:var(--wb-err-bg);border-color:var(--wb-err);color:var(--wb-err-fg)}
+
+
+/* ===== B 档顶栏状态 pill 四态（§19.2 跨档令牌化配方；单一真源，全家族共享） =====
+ * 混合基只用 --wb-pill-base、文字只用 --wb-on-topbar、底色 alpha 恒 255；
+ * 禁止叶子写死 rgba/#1F2430（§30.5 单一真源 + §19.2）。A/AB 深顶栏由基础令牌
+ * 默认提供（深底白字），此处仅覆盖 B 档浅渐变顶栏为浅底墨字。 */
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill{
+  background:color-mix(in srgb,var(--wb-on-topbar) 4%,var(--wb-pill-base));
+  border-color:color-mix(in srgb,var(--wb-on-topbar) 30%,var(--wb-pill-base));
+  color:var(--wb-on-topbar)}
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill .dot{background:var(--wb-on-topbar)}
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.ok{
+  background:color-mix(in srgb,var(--wb-ok) 34%,var(--wb-pill-base));
+  border-color:color-mix(in srgb,var(--wb-ok) 55%,var(--wb-on-topbar))}
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.warn{
+  background:color-mix(in srgb,var(--wb-warn) 34%,var(--wb-pill-base));
+  border-color:color-mix(in srgb,var(--wb-warn) 55%,var(--wb-on-topbar))}
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.err{
+  background:color-mix(in srgb,var(--wb-err) 30%,var(--wb-pill-base));
+  border-color:color-mix(in srgb,var(--wb-err) 55%,var(--wb-on-topbar))}
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.connecting{
+  background:color-mix(in srgb,var(--wb-brand-deep) 34%,var(--wb-pill-base));
+  border-color:color-mix(in srgb,var(--wb-brand) 55%,var(--wb-on-topbar))}
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.ok .dot,
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.warn .dot,
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.err .dot,
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.connecting .dot{background:var(--wb-on-topbar)}
+
+/* 表单操作按钮行：统一横向间距与自动换行（deid 页 / 扫描面板等共用；此前缺失导致按钮紧贴） */
+.form-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.form-row > .wb-btn{margin:0}
+
+/* =============================================================================
+ * 通用内容组件（2026-11-14 设计审查上升，全家族共享 · 单一真源）
+ * -----------------------------------------------------------------------------
+ * 三类各技能反复手写、且反复写错的东西：① 首屏空态被写成「一张卡只剩标题」；
+ * ② 轻量表用内联 12px 裸字号 + rgba(0,0,0,.08) 裸边线；③ 计数徽章裸 px。
+ * 统一定义在此，叶子直接引类，禁止再内联裸值（§4.5-2 / §32.4）。
+ * 页面私有空态类（如 ct-protocol 的 .pv-empty，见 §27.11-5）仍可保留，
+ * 但不得与本节三个类同名或互相覆盖。
+ * ========================================================================== */
+
+/* ---- 1. 引导态空盒 .wb-empty-lead ----
+ * 用途：结果区 / 列表区「尚未产生数据」的首屏（区别于「查询后确实 0 条」，
+ * 后者用 .wb-empty 或 .wb-list-empty）。判据：用户此刻需要知道「下一步做什么」。
+ * 结构：图标 + 主句（21px，回答"现在是什么状态"）+ 引导句（13px，回答"下一步做什么"）。 */
+.wb-empty-lead{display:flex;flex-direction:column;align-items:center;
+  border:1px dashed var(--wb-line);border-radius:var(--wb-radius);
+  background:var(--wb-panel);padding:34px 20px;text-align:center}
+.wb-empty-lead .wb-empty-ic{width:30px;height:30px;flex:0 0 auto;display:block;
+  color:var(--wb-muted) /* wb-muted-ok: 空态占位图形（放大镜/空盒），非信息性文字 */ /* wb-contrast-ok: 同上，纯装饰描边图形，不承载文字信息 */}
+.wb-empty-lead .wb-empty-ic svg{width:100%;height:100%;display:block}
+.wb-empty-lead .wb-empty-t{font-size:var(--wb-fs-xl);font-weight:700;color:var(--wb-ink);
+  margin:14px 0 0;line-height:1.4;max-width:38em}
+.wb-empty-lead .wb-empty-s{font-size:var(--wb-fs-xs);color:var(--wb-sub);
+  margin:8px 0 0;line-height:1.6;max-width:38em}
+
+/* ---- 2. 轻量表 .wb-simple-tbl ----
+ * 无容器边框的紧凑表（数据源清单 / 键值对 / 差异明细）。与 .wb-plan-tbl 的区别：
+ * 本类无外框、表头带底色，用于嵌在卡片正文里、不与卡片抢边界。 */
+.wb-simple-tbl{width:100%;border-collapse:collapse;font-size:var(--wb-fs-xs)}
+.wb-simple-tbl th{text-align:left;font-weight:600;color:var(--wb-sub);font-size:var(--wb-fs-2xs);
+  letter-spacing:.02em;padding:6px 8px;border-bottom:1px solid var(--wb-line);
+  background:var(--wb-bg);white-space:nowrap}
+.wb-simple-tbl td{padding:6px 8px;border-bottom:1px solid var(--wb-line-soft);color:var(--wb-ink)}
+.wb-simple-tbl tbody tr:last-child td{border-bottom:none}
+.wb-simple-tbl tbody tr:nth-child(even){background:var(--wb-row-alt)}
+.wb-simple-tbl td.wb-num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---- 3. 计数徽章 .wb-kpi-chip ----
+ * 「标签: 数值」形态的只读小徽章（差异比对 KPI、命中计数等）。不可点击；
+ * 可点击请用 .wb-btn / .wb-pill，勿复用本类。 */
+.wb-kpi-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;
+  border:1px solid var(--wb-line);border-radius:var(--wb-radius-pill);
+  font-size:var(--wb-fs-xs);color:var(--wb-sub);background:var(--wb-panel)}
+.wb-kpi-chip b{color:var(--wb-ink);font-variant-numeric:tabular-nums;font-weight:700}
+
+/* ---- 3b. 表格空值弱化 .wb-cell-empty（§5.6.3-9 / §11.7，2026-11-14 单源下发）----
+ * 列表/明细表里「无数据」的占位单元格：统一渲染 `--` 并套本类，DOM 补 aria-label="-"
+ * 保留语义。不用 --wb-muted 承载文字（§4.5-6），也不渲染单个 `-`（像破折号、易与真数据混）。
+ * 与 .wb-simple-tbl / .wb-kpi-chip 同属通用内容组件，叶子直接引类，禁止内联裸值。 */
+.wb-cell-empty{color:var(--wb-sub);opacity:.6}
+
+/* 窄屏：主句降一档（296px 容器里 21px 会断成三行），内距收紧 */
+@media (max-width:768px){
+  .wb-empty-lead{padding:26px 16px}
+  .wb-empty-lead .wb-empty-t{font-size:var(--wb-fs-lg)}
+}
+
+/* ---- 4. 状态 pill 宽度上限（§5.2 / §30.9-①，2026-11-14 单源下发）----
+ * 基类尺寸（padding / 字号 / 行高）仍由各页面自己的 `.wb-pill{…}` 定义——那里才是
+ * 33–34px 高度基线；本条只补**宽度上限**，避免「来源名 / 后端地址 / 错误摘要」这类
+ * 长文案把顶栏和列表撑破。
+ * 为什么放单源：旧做法是每个技能各自补 `max-width:260px`，14 个技能 13 个漏写，
+ * `wb_theme_check` 的 FRAME-METRICS 因此长期对全家族报同一条 WARN。真源一处，注入即全绿。
+ * 注意：`.wb-pill` 是 inline-flex，直接文本子节点被裁剪但**不出省略号**。需要省略号时
+ * 把文案包一层 `.wb-pill-t`（下面的子类已备好），无需改本类。 */
+.wb-pill{max-width:260px;overflow:hidden}
+.wb-pill-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* =============================================================================
+ * §27 敏感信息屏蔽子页面 · WBDeidPage / WBDeidScan 组件样式（2026-11-14 视觉重制）
+ * -----------------------------------------------------------------------------
+ * 命名空间 .wb-deid / .wb-scan —— 只作用于组件自身渲染的 DOM，刻意不复用叶子页的
+ * .panel/.hero/.card（各技能自定义口径不同，复用会互相污染）。全家族共享本文件，
+ * 因此组件在任一 B 档工作台外观一致；取值一律走 --wb-* 令牌，禁裸色值（§3 / §4.6）。
+ * ========================================================================== */
+
+/* ---- 容器与排版基座 ---- */
+.wb-deid{display:flex;flex-direction:column;gap:var(--wb-gap);max-width:1180px}
+.wb-deid p{margin:0}
+
+/* ---- hero 说明卡：标题 / 总述 / ①②两条要点 / 反脱敏提示 ---- */
+.wb-deid-ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:40px;height:40px;border-radius:var(--wb-radius-sm);color:var(--wb-brand-deep);
+  background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line)}
+.wb-deid-ic.sm{width:22px;height:22px;background:transparent;border-color:transparent;margin-top:-1px}
+
+/* 两条要点（自适应双列，窄屏自动单列） */
+.wb-deid-points{list-style:none;margin:14px 0 0;padding:0;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.wb-deid-points li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;
+  border:1px solid var(--wb-brand-line);border-left:3px solid var(--wb-brand);
+  border-radius:var(--wb-radius-sm);background:var(--wb-brand-tint)}
+.wb-deid-points li.off{border-color:var(--wb-line);border-left-color:var(--wb-muted);background:var(--wb-bg-2)}
+.wb-deid-num{flex:0 0 auto;width:26px;height:26px;margin-top:1px;display:inline-flex;
+  align-items:center;justify-content:center;font-size:var(--wb-fs-xs);font-weight:600;
+  color:var(--wb-brand-deep);background:var(--wb-panel);
+  border:1px solid var(--wb-brand-line);border-radius:var(--wb-radius-pill)}
+.wb-deid-points li.off .wb-deid-num{color:var(--wb-sub);border-color:var(--wb-line)}
+.wb-deid-pt{font-size:var(--wb-fs-sm);font-weight:700;color:var(--wb-ink);line-height:1.5}
+.wb-deid-pd{margin-top:2px;font-size:var(--wb-fs-xs);color:var(--wb-sub);line-height:1.7}
+
+/* 末尾提示（下载自动反脱敏） */
+.wb-deid-tip{position:relative;display:flex;gap:8px;align-items:flex-start;margin-top:14px;
+  padding:10px 12px;border-radius:var(--wb-radius-sm);background:var(--wb-ok-bg);
+  border:1px solid color-mix(in srgb,var(--wb-ok) 22%,var(--wb-panel));
+  font-size:var(--wb-fs-xs);line-height:1.75;color:var(--wb-ink)}
+.wb-deid-tip .wb-deid-ic.sm{color:var(--wb-ok-fg)}
+
+/* ---- 面板（板块①/②） ---- */
+.wb-deid-badge{margin-left:auto;white-space:nowrap;font-size:var(--wb-fs-2xs);font-weight:700;
+  padding:2px 10px;border-radius:var(--wb-radius-pill);border:1px solid}
+.wb-deid-badge.on{color:var(--wb-ok-fg);background:var(--wb-ok-bg);
+  border-color:color-mix(in srgb,var(--wb-ok) 35%,var(--wb-panel))}
+.wb-deid-badge.off{color:var(--wb-sub);background:var(--wb-panel);border-color:var(--wb-line)}
+.wb-deid-sub{font-size:var(--wb-fs-xs);line-height:1.75;color:var(--wb-sub)}
+.wb-deid-coverage{margin-top:10px}
+/* 板块②灰置（§27.7 定稿：透明度 .55 表示不可用） */
+
+/* 共享说明条 */
+.wb-deid-note{display:flex;gap:8px;align-items:flex-start;margin:12px 0;padding:10px 12px;
+  border:1px solid var(--wb-brand-line);border-left:3px solid var(--wb-brand);
+  border-radius:var(--wb-radius-sm);background:var(--wb-brand-tint);
+  font-size:var(--wb-fs-xs);line-height:1.75;color:var(--wb-ink)}
+.wb-deid-note .wb-deid-ic.sm{color:var(--wb-brand-deep)}
+
+/* ---- 词表输入区 ---- */
+.wb-deid-field{margin-top:14px}
+.wb-deid-label{display:block;margin-bottom:6px;font-size:var(--wb-fs-xs);font-weight:700;
+  color:var(--wb-ink);line-height:1.6}
+.wb-deid-ta{width:100%;min-height:180px;display:block;padding:10px 12px;resize:vertical;
+  font-family:var(--wb-mono);font-size:var(--wb-fs-xs);line-height:1.75;color:var(--wb-ink);
+  background:var(--wb-bg-2);border:1px solid var(--wb-line);border-radius:var(--wb-radius-sm)}
+.wb-deid-ta::placeholder{color:var(--wb-sub)}
+.wb-deid-ta:focus{outline:none;border-color:var(--wb-brand);background:var(--wb-panel);
+  box-shadow:0 0 0 3px var(--wb-brand-soft)}
+.wb-deid-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.wb-deid-foot > #deidImportBtn{margin-left:auto}
+
+/* 词条统计（分类 chip + 总数） */
+.wb-deid-stats{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px}
+.wb-deid-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;
+  border-radius:var(--wb-radius-pill);font-size:var(--wb-fs-2xs);font-weight:600;
+  color:var(--wb-brand-deep);background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line)}
+.wb-deid-chip i{font-style:normal;font-variant-numeric:tabular-nums;opacity:.8}
+.wb-deid-total{font-size:var(--wb-fs-2xs);color:var(--wb-sub);padding-left:2px}
+.wb-deid-stats-empty{font-size:var(--wb-fs-xs);line-height:1.7;color:var(--wb-warn-fg)}
+
+/* 操作区 + 状态行 */
+.wb-deid-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;
+  padding-top:14px;border-top:1px solid var(--wb-line-soft)}
+.wb-deid-status{min-height:18px;margin-top:8px;font-size:var(--wb-fs-xs);line-height:1.6;color:var(--wb-sub)}
+.wb-deid-hint{color:var(--wb-sub)}
+
+/* 板块②不可用开关 */
+.wb-deid-switch{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;
+  background:var(--wb-bg-2);border:1px dashed var(--wb-line);
+  border-radius:var(--wb-radius-sm);font-size:var(--wb-fs-xs);line-height:1.6;color:var(--wb-ink);
+  cursor:not-allowed}
+.wb-deid-switch input{margin:2px 0 0;flex:0 0 auto}
+
+/* =============================================================================
+ * 商业敏感扫描面板（§27.8 特征库 + §27.10 组件内联实现，2026-11-14）
+ * 挂载在板块①末尾，同一 .wb-deid 命名空间下，风格与词表区一致。
+ * 样式自足：不依赖叶子页 .wb-btn / .wb-table / .wb-pill（各技能口径不一）。
+ * ========================================================================== */
+.wb-scan{margin-top:18px;padding-top:16px;border-top:1px dashed var(--wb-line)}
+.wb-scan-note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;
+  font-size:var(--wb-fs-xs);line-height:1.75;color:var(--wb-sub);
+  background:var(--wb-bg-2);border:1px solid var(--wb-line);border-radius:var(--wb-radius-sm)}
+.wb-scan-note .wb-deid-ic.sm{color:var(--wb-brand-deep)}
+.wb-scan-note b{color:var(--wb-ink)}
+.wb-scan-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.wb-scan-drop{margin-top:10px;padding:12px;text-align:center;font-size:var(--wb-fs-xs);
+  color:var(--wb-sub);background:var(--wb-bg-2);cursor:pointer;
+  border:1px dashed var(--wb-line);border-radius:var(--wb-radius-sm);transition:.15s}
+.wb-scan-drop.hot{border-color:var(--wb-brand);background:var(--wb-brand-tint);color:var(--wb-brand-deep)}
+.wb-scan-status{margin-top:8px;font-size:var(--wb-fs-xs);line-height:1.6;color:var(--wb-sub);min-height:18px}
+.wb-scan-sum{margin-top:12px;font-size:var(--wb-fs-xs);color:var(--wb-sub)}
+/* 结果分组 */
+.wb-scan-group{margin-top:10px;border:1px solid var(--wb-line);border-radius:var(--wb-radius-sm);overflow:hidden}
+.wb-scan-gh{display:flex;align-items:center;gap:8px;padding:8px 12px;
+  background:var(--wb-bg-2);border-bottom:1px solid var(--wb-line);
+  font-size:var(--wb-fs-xs);font-weight:700;color:var(--wb-ink)}
+.wb-scan-cnt{margin-left:auto;font-size:var(--wb-fs-2xs);font-weight:700;padding:1px 8px;
+  color:var(--wb-brand-deep);background:var(--wb-brand-soft);
+  border:1px solid var(--wb-brand-line);border-radius:var(--wb-radius-pill)}
+.wb-scan-gh input[type="checkbox"]{margin:0;flex:0 0 auto}
+/* 结果表：自足样式，刻意不依赖叶子页的 .wb-table（各技能口径不一，ct-sdtm 等无该基类） */
+.wb-scan-group table{width:100%;border-collapse:collapse;margin:0;font-size:var(--wb-fs-xs)}
+.wb-scan-group th,.wb-scan-group td{padding:7px 12px;text-align:left;
+  color:var(--wb-ink);border-bottom:1px solid var(--wb-line-soft)}
+.wb-scan-group th{position:sticky;top:0;z-index:1;font-weight:700;white-space:nowrap;
+  color:var(--wb-sub);background:var(--wb-bg-2)}
+.wb-scan-group tbody tr:last-child td{border-bottom:none}
+.wb-scan-group td{vertical-align:middle}
+.wb-scan-group input[type="checkbox"]{margin:0;display:block}
+/* 类别胶囊：同样自足，不用页面私有的 .wb-pill */
+.wb-scan-cat{display:inline-block;padding:1px 8px;white-space:nowrap;
+  font-size:var(--wb-fs-2xs);font-weight:700;color:var(--wb-brand-deep);
+  background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line);
+  border-radius:var(--wb-radius-pill)}
+/* 面板内按钮：自足三档，不依赖叶子页 .wb-btn 基类（§27.13 同口径） */
+.wb-scan-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 14px;font-family:inherit;font-size:var(--wb-fs-xs);font-weight:600;line-height:1.4;
+  cursor:pointer;white-space:nowrap;border-radius:var(--wb-radius-sm);
+  color:var(--wb-ink);background:var(--wb-panel);border:1px solid var(--wb-line);
+  transition:border-color .15s,color .15s,background .15s,box-shadow .15s}
+.wb-scan-btn:hover{border-color:var(--wb-brand-deep);color:var(--wb-brand-deep);box-shadow:var(--wb-shadow-sm)}
+.wb-scan-btn.is-primary{color:var(--wb-on-brand);background:var(--wb-brand);border-color:var(--wb-brand)}
+.wb-scan-btn.is-primary:hover{filter:brightness(.95);color:var(--wb-on-brand);
+  border-color:var(--wb-brand);box-shadow:var(--wb-shadow-sm)}
+.wb-scan-btn.is-ghost{color:var(--wb-sub)}
+.wb-scan-btn.is-ghost:hover{color:var(--wb-brand-deep)}
+.wb-scan-btn:focus-visible{outline:2px solid var(--wb-brand);outline-offset:2px}
+.wb-scan-mask{margin-top:10px;padding:10px 12px;font-size:var(--wb-fs-xs);line-height:1.7;
+  color:var(--wb-ink);background:var(--wb-ok-bg);border-radius:var(--wb-radius-sm);
+  border:1px solid color-mix(in srgb,var(--wb-ok) 20%,var(--wb-panel))}
+
+/* ── §32 诊断信息收纳：统一折叠形态（2026-11-14 下沉共享件） ──────────────
+   第二个技能复用时从 ct-protocol 内联样式上收（§32.6 约定）。只用于「关于」页
+   或诊断折叠块；业务内容禁止塞进折叠块躲主流程设计（§32.2）。
+   下沉时按 §32.5 把 .bad .st 的文字色由 --wb-err 改为 --wb-err-fg（原值在
+   --wb-err-bg 上仅 4.41:1，<4.5）。 */
+.wb-disclose{margin-top:14px;border-top:1px solid var(--wb-line);padding-top:12px}
+.wb-disclose>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;
+  font-size:var(--wb-fs-sm);font-weight:600;color:var(--wb-ink);padding:4px 0;
+  border-radius:var(--wb-radius-sm);transition:color .15s ease}
+.wb-disclose>summary::-webkit-details-marker{display:none}
+.wb-disclose>summary::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:2px;
+  background:var(--wb-brand);opacity:.55;transition:opacity .15s ease}
+.wb-disclose[open]>summary::before{opacity:1}
+.wb-disclose>summary:hover{color:var(--wb-brand-deep)}
+.wb-disclose>summary:focus-visible{outline:2px solid var(--wb-brand);outline-offset:2px}
+.wb-disclose>summary .tag{margin-left:auto;font-weight:400;font-size:var(--wb-fs-2xs);
+  color:var(--wb-sub);border:1px solid var(--wb-line);border-radius:var(--wb-radius-pill);
+  padding:1px 8px}
+.wb-disclose .body{margin-top:10px}
+.wb-cap-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.wb-cap-list li{display:flex;align-items:center;gap:10px;font-size:var(--wb-fs-xs);
+  font-family:var(--wb-mono);padding:5px 10px;border-radius:var(--wb-radius-sm);
+  background:var(--wb-bg-2);border:1px solid transparent;color:var(--wb-ink)}
+.wb-cap-list li .dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--wb-muted)}
+.wb-cap-list li.ok .dot{background:var(--wb-ok)}
+.wb-cap-list li.bad{background:var(--wb-err-bg);border-color:var(--wb-line)}
+.wb-cap-list li.bad .dot{background:var(--wb-err)}
+.wb-cap-list li .st{margin-left:auto;color:var(--wb-sub)}
+.wb-cap-list li.bad .st{color:var(--wb-err-fg);font-weight:600}
+
+/* =============================================================================
+ * B 档页面骨架（通用页 hero + 面板）—— 与 §27.10 deid 组件同款视觉，
+ * 供普通页（如系统选项）与 deid 组件共用；页面只套类、不写样式。
+ * ========================================================================== */
+.wb-page{display:flex;flex-direction:column;gap:var(--wb-gap);max-width:1180px}
+.wb-page-hero{position:relative;overflow:hidden;background:var(--wb-panel);
+  border:1px solid var(--wb-line);border-radius:var(--wb-radius);box-shadow:var(--wb-shadow-sm);
+  padding:var(--wb-pad)}
+.wb-page-hero::after{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;
+  border-radius:50%;background:radial-gradient(circle,var(--wb-brand-soft),transparent 70%);pointer-events:none}
+.wb-page-hero-hd{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wb-page-hero-ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:40px;height:40px;border-radius:var(--wb-radius-sm);color:var(--wb-brand-deep);
+  background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line)}
+.wb-page-hero-ic svg{width:22px;height:22px}
+.wb-page-hero h2{margin:0;font-size:var(--wb-fs-xl);font-weight:800;color:var(--wb-ink);letter-spacing:.01em}
+.wb-page-hero-lead{position:relative;margin-top:10px;color:var(--wb-sub);
+  font-size:var(--wb-fs-sm);line-height:1.75;max-width:860px}
+.wb-panel{background:var(--wb-panel);border:1px solid var(--wb-line);
+  border-radius:var(--wb-radius);box-shadow:var(--wb-shadow-sm);overflow:hidden}
+.wb-panel-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:12px var(--wb-pad);border-bottom:1px solid var(--wb-line);background:var(--wb-bg-2)}
+.wb-panel-hd h3{margin:0;font-size:var(--wb-fs-sm);font-weight:800;color:var(--wb-ink);
+  display:flex;align-items:center;gap:8px}
+.wb-panel-hd h3::before{content:"";width:3px;height:14px;border-radius:2px;
+  background:var(--wb-brand);flex:0 0 auto}
+.wb-panel-bd{padding:var(--wb-pad)}
+.wb-panel-badge{margin-left:auto;white-space:nowrap;font-size:var(--wb-fs-2xs);font-weight:700;
+  padding:2px 10px;border-radius:var(--wb-radius-pill);border:1px solid}
+.wb-panel.is-off{opacity:.55}
+.wb-panel.is-off:hover{opacity:.72;transition:opacity .15s}
+
+/* =============================================================================
+ * §27.13 系统选项子页面（共享组件 wb-settings-page.js 专用，单一真源）
+ * 与 §27.12 通用骨架配套：外壳用 .wb-page 系列与 .wb-panel 系列，此处只定义内容层。
+ * 组件自带按钮/输入控件样式（.wb-set-btn / .wb-set-input），不依赖叶子 .wb-btn
+ * ——保证任何 B 档工作台接入即成型，无需叶子补 CSS。
+ * ========================================================================== */
+.wb-set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:14px}
+.wb-set-item{background:var(--wb-bg-2);border:1px solid var(--wb-line);border-radius:var(--wb-radius-sm);
+  padding:14px 16px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.wb-set-item.is-custom{background:var(--wb-brand-soft);border-color:var(--wb-brand-line)}
+.wb-set-item.is-custom:hover{box-shadow:var(--wb-shadow-sm)}
+.wb-set-tag{display:inline-flex;align-items:center;min-height:26px;font-size:var(--wb-fs-xs);font-weight:700;
+  border-radius:var(--wb-radius-pill);padding:3px 11px;margin-bottom:9px;letter-spacing:.02em;
+  border:1px solid var(--wb-line)}
+.wb-set-tag.is-default{background:var(--wb-bg-2);color:var(--wb-sub)}
+.wb-set-tag.is-custom{background:var(--wb-brand-soft);color:var(--wb-brand-deep);border-color:var(--wb-brand-line)}
+.wb-set-item h4{margin:0 0 9px;font-size:var(--wb-fs-sm);color:var(--wb-ink);font-weight:700}
+.wb-set-list{margin:0;padding-left:18px;color:var(--wb-sub);font-size:var(--wb-fs-xs);line-height:1.75}
+.wb-set-list li{margin:2px 0}
+.wb-set-foot{margin:14px 0 0;line-height:1.65;color:var(--wb-sub);font-size:var(--wb-fs-xs)}
+.wb-set-sub{margin:0;line-height:1.6;color:var(--wb-sub);font-size:var(--wb-fs-xs)}
+.wb-set-lock{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--wb-fs-xs);
+  font-weight:700;color:var(--wb-brand-deep);background:var(--wb-brand-soft);
+  border:1px solid var(--wb-brand-line);border-radius:var(--wb-radius-pill);padding:5px 11px;white-space:nowrap}
+.wb-set-lock svg{width:14px;height:14px;flex:0 0 auto}
+.wb-set-form{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.wb-set-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.wb-set-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wb-set-field > label{font-size:var(--wb-fs-sm);font-weight:600;color:var(--wb-ink)}
+.wb-set-input{width:100%;padding:9px 11px;border:1px solid var(--wb-line);border-radius:var(--wb-radius-sm);
+  background:var(--wb-panel);color:var(--wb-ink);font-family:inherit;font-size:var(--wb-fs-sm);line-height:1.5}
+.wb-set-input::placeholder{color:var(--wb-sub)}
+.wb-set-input:focus{outline:2px solid var(--wb-brand);outline-offset:0;border-color:var(--wb-brand);
+  box-shadow:0 0 0 3px var(--wb-brand-soft)}
+textarea.wb-set-input{resize:vertical;min-height:64px}
+.wb-set-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wb-set-status{font-size:var(--wb-fs-xs);color:var(--wb-sub)}
+.wb-set-note{display:flex;gap:10px;align-items:flex-start;background:var(--wb-brand-soft);
+  border:1px solid var(--wb-brand-line);border-radius:var(--wb-radius-sm);
+  padding:11px 13px;margin-top:16px;font-size:var(--wb-fs-xs);line-height:1.65;color:var(--wb-sub)}
+.wb-set-note svg{width:16px;height:16px;color:var(--wb-brand-deep);flex:0 0 auto;margin-top:1px}
+.wb-set-sep{border:none;border-top:1px solid var(--wb-line);margin:18px 0}
+.wb-set-h3{margin:0 0 2px;padding-left:11px;border-left:3px solid var(--wb-brand);
+  font-size:var(--wb-fs-sm);font-weight:700;color:var(--wb-ink)}
+.wb-set-chat{max-height:240px;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.wb-set-bubble{max-width:85%;padding:6px 10px;border-radius:10px;white-space:pre-wrap;
+  font-size:var(--wb-fs-sm);line-height:1.6}
+.wb-set-bubble.is-you{align-self:flex-end;background:var(--wb-brand-soft);color:var(--wb-brand-deep)}
+.wb-set-bubble.is-bot{align-self:flex-start;background:var(--wb-bg-2);color:var(--wb-ink)}
+.wb-set-bubble.is-err{align-self:flex-start;background:var(--wb-err-bg);color:var(--wb-err-fg)}
+.wb-set-who{display:block;font-size:var(--wb-fs-2xs);color:var(--wb-sub);margin-bottom:2px}
+/* 组件自带按钮（不依赖叶子 .wb-btn，保证接入即成型；§30.1 语义分级） */
+.wb-set-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  padding:9px 18px;border-radius:var(--wb-radius-sm);border:1px solid var(--wb-brand);
+  background:var(--wb-brand);color:var(--wb-on-brand);font-family:inherit;
+  font-size:var(--wb-fs-sm);font-weight:600;line-height:1.4;transition:filter .15s,box-shadow .15s}
+.wb-set-btn:hover{filter:brightness(.95);box-shadow:var(--wb-shadow-sm)}
+.wb-set-btn.is-ghost{background:var(--wb-panel);border-color:var(--wb-line);color:var(--wb-ink)}
+.wb-set-btn.is-ghost:hover{border-color:var(--wb-brand-deep);color:var(--wb-brand-deep)}
+.wb-set-btn.is-danger{background:var(--wb-panel);border-color:var(--wb-err);color:var(--wb-err-fg)}
+.wb-set-btn.is-danger:hover{background:var(--wb-err-bg);border-color:var(--wb-err);color:var(--wb-err-fg)}
+.wb-set-btn:focus-visible{outline:2px solid var(--wb-brand);outline-offset:2px}

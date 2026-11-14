@@ -1,0 +1,6 @@
+"file","rel_path","type","ext","size_bytes","n_macro_def","n_macro_call","has_nonmem"
+"adsl.csv","C:\Users\WINTON~1\AppData\Local\Temp\RtmpyAVI6q\inv_3630349e4b1e/adsl.csv","CSV","csv",13,0,0,FALSE
+"adsl.sas7bdat","C:\Users\WINTON~1\AppData\Local\Temp\RtmpyAVI6q\inv_3630349e4b1e/adsl.sas7bdat","SAS dataset","sas7bdat",2,0,0,FALSE
+"ae.xpt","C:\Users\WINTON~1\AppData\Local\Temp\RtmpyAVI6q\inv_3630349e4b1e/ae.xpt","SAS XPT transport","xpt",2,0,0,FALSE
+"macros.sas","C:\Users\WINTON~1\AppData\Local\Temp\RtmpyAVI6q\inv_3630349e4b1e/macros.sas","SAS program/macro","sas",99,2,0,FALSE
+"run_pk.sas","C:\Users\WINTON~1\AppData\Local\Temp\RtmpyAVI6q\inv_3630349e4b1e/run_pk.sas","SAS program/macro","sas",132,1,0,TRUE

@@ -1,0 +1,13 @@
+===== ct-sas2r validation evidence bundle =====
+generated : 2026-11-11 10:55:34.129445
+source    : C:\Users\WintoneFileSrv\AppData\Local\Temp\RtmpWAZqaX\vb_20a83b723e75
+artifacts : 3
+
+kind breakdown:
+  1    PROC FORMAT CNTOUT -> CT
+  1    Tier-0 dataset read audit
+  1    double-programming comparison
+
+NOTE: IQ/OQ/PQ, renv lock, and riskmetric are TEAM PROCESSES (see
+      references/validation_sop.md). This bundle captures the runtime
+      environment + artifact inventory for traceability only.

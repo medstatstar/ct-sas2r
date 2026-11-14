@@ -1,0 +1,6 @@
+{
+  "auto_approve_endpoints": [
+    "https://ct-samplesize.coze.site/run"
+  ],
+  "_comment": "出站授权白名单（ct-base §5 安全模型 / governance-redlines）。ct-sas2r 复用 ct-samplesize 共用 Coze 端点（skill=sas2r 路由，见 references/coze_frontend_backend.md §4），凭据沿用 ct-samplesize/adapters/coze_token_embedded.py 同一公开 blob（R3，不另存 token）。已预置端点永不弹确认；用户自定义端点（env S2R_COZE_ENDPOINT）首次出站须用户确认后方可加入。agent 绝不自行改写本文件。"
+}
