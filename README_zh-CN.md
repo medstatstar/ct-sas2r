@@ -2,68 +2,55 @@
 
 临床试验统计分析从 SAS 向 R 系统移植的「等价层 + 验证 + 编排」枢纽技能。
 
-完整用法、定位与方法学见 [SKILL.md](./SKILL.md)。
+完整定位与方法学见 [SKILL.md](./SKILL.md)。
 
-## 目录内容
+## 它能做什么
 
-- `references/sas_r_equivalence_catalog.md` — SAS↔R 算法等价目录（PROC→包映射）+ 已知数值分歧（舍入 / 生存分析结点 / 缺失值类型 / 日期原点）
-- `references/validation_sop.md` — 开源 R 的 GxP 验证 SOP（IQ/OQ/PQ：renv/容器锁版、双重编程、Pinnacle 21 交叉核对）
-- `references/migration_playbook.md` — 分阶段迁移 playbook + SAS 宏库隐式规则恢复
-- `references/conversion_contract.md` — 分层转换契约：Tier 0/1/2 路由、逐类转换规则（数据集/函数/PROC/DATA step/格式与CT/TLF/宏）、验收证据
-- `scripts/` — base-R / 低依赖工具集：
-  - `rounding_normalize.R`（SAS「五舍六入」语义）、`equivalence_check.R`（双重编程数值比对）
-  - `xpt_define_crosscheck.R`（XPT + Define-XML + 规定变量/受控术语交叉核对；`--p21` 可调用真实 Pinnacle 21）
-  - `format_cntout_to_metacore.R`（PROC FORMAT `CNTOUT=` → metacore 受控术语）、`report_to_rtables.R`（PROC REPORT → rtables）
-  - `dataset_validator.R`（Tier 0 数据集读入审计：标签/格式属性保留、类型映射、28 态缺失；带 `--ref` 时复用 equivalence_check.R 做数值比对）
-  - `_smoke_test.R` — 自测 harness：`Rscript scripts/_smoke_test.R` 逐一跑各脚本 `--demo` + 一次真实 equivalence_check，打印 PASS/FAIL 与退出码。
-  - `xpt_define_crosscheck.R` 还支持**真实 Pinnacle 21 校验**：`--p21` 自动探测 P21 Community console 并解析其 report.xml；若未装 P21 则降级跑 P21 式本地代理规则集（DS001/VAR001-004/DEFINE001-002/SPEC001/CT001）。输出 `<out>.txt` + `<out>_findings.csv`；出现 Error 级发现时退出码为 1。
-- `scripts/format_cntout_to_metacore.R` — PROC FORMAT `CNTOUT=` → metacore 受控术语（base-R 核心；装了 `metacore` 时构建 codelist 对象）
-- `scripts/report_to_rtables.R` — PROC REPORT 人口学表 → rtables 布局（始终产 base-R 表壳；装了 `rtables` 时实时建表并生成 `report_rtables_generated.R`）
-- `config/allowlist.json` — 编排的 CT 技能清单 + 复用的 ct-base 共享资产
+- **SAS↔R 算法映射** —— 哪个 SAS PROC 对应哪个 R 包，以及实践中真正会咬人的数值分歧（舍入、生存时间并列、缺失值类型、日期原点）。
+- **GxP 验证 SOP** —— 开源 R 栈的 IQ/OQ/PQ：环境锁定、双重编程、Pinnacle 21 交叉核对。
+- **分阶段迁移手册** —— 一个研究如何从 SAS 分阶段搬到 R，包括把埋在 SAS 宏库里的隐式规则还原出来。
+- **分层转换契约** —— 什么算 Tier 0 / 1 / 2 转换，各类输入（数据集、函数、简单 PROC、统计 PROC、DATA step、格式与受控术语、TLF、宏）各自的转换规则，以及每一层需要的验收证据。
+- **交叉核对工具能力** —— XPT + Define-XML + 规范 / 受控术语三方交叉核对（可选接真实的 Pinnacle 21 校验）、PROC FORMAT → 受控术语转换、PROC REPORT → 表格版式转换、数据集读取审计，以及双重编程用的等价性比对。
 
-## 运行环境提示（沙箱 · R 路径可配置 / 自适应）
+## 怎么用它
 
-R 不在 Git Bash 的 PATH 中，但 **R 路径无需写死**：解析优先级为
-**环境变量 `CT_SAS2R_RSCRIPT` → `config/allowlist.json` 的 `r_runtime`（文档默认）→ `r_runtime_candidates` 顺序探测 → 运行 R 自带的 `R.home("bin")` → PATH 裸 `Rscript`**。
-发布 / 跨机时只改 env 或 allowlist，不必改脚本。
+两种用法，都不需要记工具名或开关名：
 
-```bash
-# 1) 可选：用环境变量覆盖（发布 / 跨机首选）
-export CT_SAS2R_RSCRIPT="C:/Program Files/R/R-4.6.1/bin/x64/Rscript.exe"
+- **在对话框里说** —— 例如「把这段 PROC MIXED 迁到 R，并给我等价性验证」「把这个 DATA step 迁到 R 并列出数值分歧」，或者「帮我盘一下这个宏库的隐式规则」。
+- **在网页工作台里点** —— 选对应视图、按表单填参数，读它产出的结构化迁移方案。
 
-# 2) 解析当前 Rscript 路径（便于 CI / agent 复用；scripts/r_locate.R）
-/c/Tools/R-4.6.1/bin/x64/Rscript.exe scripts/r_locate.R
+## 工作台视图
 
-# 3) 跑各脚本（默认 R 见 allowlist r_runtime / candidates）
-/c/Tools/R-4.6.1/bin/x64/Rscript.exe scripts/format_cntout_to_metacore.R --demo
-/c/Tools/R-4.6.1/bin/x64/Rscript.exe scripts/report_to_rtables.R --demo
-# XPT + Define-XML 交叉核对（P21 式代理；--p21 调用真实 Pinnacle 21）
-/c/Tools/R-4.6.1/bin/x64/Rscript.exe scripts/xpt_define_crosscheck.R --demo
-/c/Tools/R-4.6.1/bin/x64/Rscript.exe scripts/xpt_define_crosscheck.R \
-  --xpt ae.xpt --define define.xml --spec-required required_vars.csv --ct ct_allowlist.csv \
-  --p21 --p21-home "C:/Program Files/Pinnacle 21 Community"
-```
+| 视图 | 用来做什么 |
+|---|---|
+| **迁移工作台** | 通用入口，按输入形态（数据集 / 函数 / 简单 PROC / 统计 PROC / DATA step / 格式 / TLF / 宏）路由到 Tier 0/1/2，输出结构化迁移方案。 |
+| **宏代码迁移** | `%macro` 属 Tier 2：组合盘点 → 静态扫描 → 意图恢复 → 人工裁定。刻意禁止直接翻译。 |
+| **SDTM 规范迁移** | 数据集 / 命名规范 / 受控术语（CDISC CT）迁移，编排 SDTM 技能，含 XPT 回写与 Define-XML 交叉核对。 |
+| **TLF 图表迁移** | `PROC REPORT/TABULATE` → `rtables/tern`，`SGPLOT` → `ggplot2`；版式保真须人审。 |
+| **数据核查与验证** | 把 SAS 数据核查程序移植为 R 校验框架（数据集审计 + 双重编程 + Pinnacle 21 交叉核对）。 |
+| **等价目录与分歧** | SAS↔R 算法等价映射的权威源（可搜索）+ 11 类核心数值分歧。 |
+| **原子单元** | U1–U8 能力卡。 |
+| **概览与方法学** | 成功标准红线 + Tier 分层 + 11 类核心数值分歧 + 验证 SOP。 |
+| **迁移历史** | 生成的方案自动归档，支持搜索 / 排序 / 删除。 |
 
-可选的 pharmaverse 包（`metacore`、`rtables`）用于启用实时构建，从 CRAN 镜像安装，例如 `install.packages(c("metacore","rtables"), repos="https://mirrors.tuna.tsinghua.edu.cn/CRAN/", type="win.binary")`。
+每个视图产出的都是同一套五段式结构化方案：方案摘要 / 路由与产物 / 分歧表 / 验证与验收 / 交接 spec —— 可复制为 Markdown，也可导出 JSON。
 
-注意：不可用 `command -v Rscript` 返回空就判定"R 未安装"。
+## 安全边界
 
-## 工作台（Workbench）
+- **默认本地处理。** 迁移规划在你本机完成，不上传方案或受试者数据。
+- **不静默翻译。** 无法忠实转换的宏与 DATA step 构造会标出来交人工裁定，而不是猜一个。
+- **没有证据就不下等价结论。** 每条等价性结论都带着产出它的那次核对；未核验的项会明确标注。
 
-`ct-sas2r` 提供基于 CT-base 统一框架的多视图工作台（`workbench/`），前端子集覆盖核心迁移编排流程（9 视图）：
+> 🌐 其他语言：[English README](README.md)
 
-- **迁移工作台（console）**：通用入口，按输入形态（数据集 / 函数 / 简单 PROC / 统计 PROC / DATA step / 格式 / TLF / 宏）路由到 Tier 0/1/2，输出结构化迁移方案。
-- **宏代码迁移（macro）**：`%macro` 属 Tier 2——走 U1 组合盘点 → U6 宏静态扫描 → U3 意图恢复 → HITL 裁定，禁止直接翻译。
-- **SDTM 规范迁移（sdtm）**：数据集 / 命名规范 / 受控术语（CDISC CT）迁移，编排 `ct-sdtm`，含 XPT 回写与 Define-XML 交叉核对。
-- **TLF 图表迁移（tlf）**：`PROC REPORT/TABULATE` → `rtables/tern`（NEST 对标），`SGPLOT` → `ggplot2`，版式保真须人审，编排 `ct-tlf`。
-- **数据核查与验证（verify）**：把 SAS 数据核查程序移植为 R 校验框架（`dataset_validator` + 双重编程 + Pinnacle 21 交叉核对），验证责任随开源栈转移。
-- **等价目录与分歧（catalog）**：SAS↔R 算法等价映射权威源（U2，可搜索）+ 核心数值分歧（11 类）（U3）。
-- **原子单元（units）**：U1–U8 能力卡。
-- **概览与方法学（overview）**：成功标准红线 + Tier 分层 + 核心数值分歧（11 类） + 验证 SOP。
-- **迁移历史（history）**：由 `wb-list` 组件管理，生成方案自动归档，支持搜索/排序/删除。
+---
 
-每个领域视图共用一条链路：输入 → `POST /api/plan`（后端按 `references/conversion_contract.md` 路由表 + U1–U8 + 核心数值分歧（11 类） + 分域编排 + 验证 SOP 生成双语结构化方案）→ 统一渲染（方案摘要 / 路由与产物 / 分歧表 / 验证与验收 / 交接 spec / HITL 红线），并支持复制 Markdown 与导出 JSON。
+## 保密声明
 
-技术基线（遵循 `ct-base/references/workbench_ui.md`）：标准 Chrome（logo + 状态 pill + 单按钮语言 + 反馈）、简化版声明条、左栏可折叠多视图导航、Hero 装饰与能力卡、`--wb-*` 令牌 + `academic-navy` 品牌预设、I18N 双语、响应式、冒烟自检。后端 `backend.mode=local`，由 `workbench/server.py`（仅标准库 `http.server`）提供 `/api/config`、`/api/health`、`/api/bug-report`、`/api/plan`（迁移规划引擎）、`/api/catalog`（等价目录与分歧）。
+> CT 全系列技能由 20+ 个技能构成，按「输入是否涉密」分为 **A、B 两档**，完整覆盖新药临床试验全流程。
+>
+> - **A 档（输入非涉密）**：输入为普通数据，不涉及保密信息，可本地安装后运行或Web网页方式使用，A 档技能均在 GitHub 公开发布。
+> - **B 档（输入涉密）**：输入含药企需严格保密的临床试验数据 / 方案 / CRF 等；B 档既能安装后本地处理（可保证数据不出域），也能使用Web网页方式免安装使用（数据会脱敏后再上传），但B档技能本身均不对外公开发布。若有定制 / 本地部署需求，欢迎与作者联系。
+>
 
-启动：`python workbench/server.py`（默认 `http://127.0.0.1:8791/`）；纯静态（`file://` 直接打开 `workbench/workbench.html`）亦可渲染，缺失后端时状态 pill 显示「本地预览」并自动降级反馈写入 localStorage。
+> 🌐 其他语言：[English README](README.md)
