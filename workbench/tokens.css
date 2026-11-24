@@ -202,10 +202,75 @@
   --wb-on-brand:#1F2430;
   --wb-topbar-bg:linear-gradient(90deg,#E98A2E,#EDC49B);  /* G2f' 浅橙渐变（右端保留橙味，L* 66.3→81.8 单调递增），墨字 6.01→9.58 */
   --wb-topbar-ink:#1F2430; --wb-topbar-sub:rgba(31,36,48,.90); --wb-on-topbar:#1F2430;
-  --wb-pill-base:#F4F5F7;       /* 浅底基准色：pill 底须浅、配墨字（§19.2）。不再等于顶栏末端色——顶栏右端已改保留橙味 #EDC49B */
+  --wb-pill-base:#FFF9F3;       /* 浅底基准色：pill 底须浅、配墨字（§19.2）。不再等于顶栏末端色——顶栏右端已改保留橙味 #EDC49B。
+                                   2026-11-15 暖化：原 #F4F5F7 是冷灰白，落在浅橙顶栏上呈「褪色的灰块」，与档位橙脱钩 */
   --wb-accent-mint:#9FE1CB;     /* 图标/Logo 点缀色（仅图形内关键节点实底，配深墨字；禁入 chrome，见 §4.6-8） */
+
+  /* ===== B 档顶栏控件「玻璃描边」形态（§19.2 增补，2026-11-15 用户裁定） =====
+   * 病根：此前 B 档走「4% 墨 + 96% --wb-pill-base」实底，合成 #F6F0EB 近乎不透明，
+   * 落在浅橙渐变上是一块白斑——与顶栏左端仅 2.28:1、右端 1.43:1（右端几乎同明度），
+   * 四个控件像四张贴纸浮在渐变上（ct-sdtm 用户评阅「四个按钮不好看」）。
+   * 现改玻璃：低 alpha 白填充 + 半透明墨描边，让顶栏渐变透出来。
+   * 顶栏渐变是不透明色 → 合成结果唯一确定，按渐变两端实算（WCAG 1.4.11 / 1.4.3）：
+   *   rest   fill 26% 白 → 左 #EFA864 / 右 #F2D3B5；stroke 58% 墨 → 3.16 / 3.53（≥3）
+   *          ink #1F2430 → 7.73 / 10.91（≥4.5）；ok 点 #075E42 → 3.89 / 5.49（≥3）
+   *   hover  fill 36% 白 → 左 #F1B479 / 右 #F3D9BF；stroke 72% 墨 → 4.52 / 5.27
+   * 铁的约束：alpha 只许出现在**填充与描边**，文字与图标仍用不透明 --wb-on-topbar；
+   * 且必须按渐变两端分别验算，禁「随手写个 rgba 就上线」（§30.3 对比度纪律）。 */
+  --wb-topbar-glass:color-mix(in srgb,#fff 26%,transparent);
+  --wb-topbar-glass-hover:color-mix(in srgb,#fff 36%,transparent);
+  --wb-topbar-stroke:color-mix(in srgb,var(--wb-on-topbar) 58%,transparent);
+  --wb-topbar-stroke-hover:color-mix(in srgb,var(--wb-on-topbar) 72%,transparent);
+  /* 语义绿点落在玻璃底（#EFA864 起）需 ≥3:1；--wb-ok(#047C57) 在此仅 2.7，故单列深绿 3.89 */
+  --wb-ok-on-topbar:#075E42;
+  /* 深色语义实底（顶栏 warn / err 块）上的前景色。B 档 light 的 --wb-on-topbar 是墨字，
+     不能拿它当深块上的字色；深块必须用白，故单列（避开 THEME-RAW-WHITE 裸白禁令） */
+  --wb-on-solid:#ffffff;
+
+  /* ===== 内容区中性面：B 档暖中性（2026-11-15 用户裁定「整页配色不是 B 档」） =====
+   * 病根：档位块此前只覆盖品牌通道（brand/soft/tint/topbar），中性面全部继承 :root 的
+   * A 档冷蓝系 → 橙顶栏 + 冷蓝内容（底 #f5f8fc、标题带 #eef3fa、边框 #e4e9f0），
+   * 同一页出现两套色温。现按 H≈29° 同色相补一组暖中性，全部经 WCAG 逐面实测：
+   *   ink #1F2430  → bg 15.07 / bg-2 14.01 / panel 15.52 / soft 13.35 / tint 14.45
+   *   sub #6B5C50  → bg 6.23 / bg-2 5.79 / panel 6.42 / soft 5.52 / tint 5.98（≥4.5）
+   *   field #8E7A6A→ 控件边界 ≥3:1（3.69~4.08，满足 WCAG 1.4.11）
+   *   deep #8B4506 → 6.42~7.11；ok #047C57 / warn #A45A05 → bg-2 4.71 / 4.69（≥4.5）
+   * 纪律：dark 主题不消费本组——`:root[data-theme="dark"]` 在其后定义，按层叠覆盖，
+   *       B 档暗色仍走深蓝黑面（勿把暖中性写进 dark，会与深底冲突）。
+   * --wb-brand(vivid #E8770B) 在此组面上仅 2.7~3.0，仍禁作文字色（§4.6-3）。 */
+  --wb-bg:#FFFBF7; --wb-bg-2:#FAF2EA;
+  --wb-panel:#FFFFFF;
+  --wb-line:#F0E2D6; --wb-line-soft:#F8F0E9;
+  --wb-row-hover:#FFF3E7; --wb-row-sel:#FFF3E7; --wb-row-alt:#FFFCF9;
+  --wb-ink:#1F2430; --wb-sub:#6B5C50; --wb-muted:#8A7A6C;
+  --wb-field-line:#8E7A6A;
 }
-:root[data-theme="dark"][data-brand="ct-tier-b"]{ --wb-brand:#BD7039; --wb-brand-soft:#3a2410; --wb-on-brand:#1F2430; }
+/* B 档深色：顶栏压暗为暖棕渐变（保持 H≈29 与浅色档同色相），白字；玻璃改低 alpha 白。
+   2026-11-15 修：原块只覆盖 --wb-brand、漏 --wb-brand-2 → 继承 dark 基础块的 #38bdf8，
+   顶栏渐变断成「棕 → 天蓝」，且 on-topbar 为白字落在浅橙上仅 3.32:1（不达标）。
+   现按深暖棕配色重算：顶栏白字 15.51 / 10.20；玻璃（白 12% / 描边 50%）描边 4.01 / 3.14，
+   白字 10.71 / 7.22，全达标。 */
+:root[data-theme="dark"][data-brand="ct-tier-b"]{
+  --wb-brand:#BD7039; --wb-brand-2:#8A5A34;   /* 补齐 brand-2，否则顶栏渐变取到 dark 的 #38bdf8 */
+  --wb-brand-soft:#3a2410; --wb-on-brand:#1F2430;
+  --wb-topbar-bg:linear-gradient(90deg,#33200F,#5E381D);
+  --wb-topbar-ink:#ffffff; --wb-topbar-sub:rgba(255,255,255,.86); --wb-on-topbar:#ffffff;
+  --wb-topbar-glass:color-mix(in srgb,#fff 12%,transparent);
+  --wb-topbar-glass-hover:color-mix(in srgb,#fff 20%,transparent);
+  --wb-topbar-stroke:color-mix(in srgb,#fff 50%,transparent);
+  --wb-topbar-stroke-hover:color-mix(in srgb,#fff 66%,transparent);
+  /* 深底上浅色档的 --wb-ok-on-topbar(#075E42) 只有 1.37 / 1.08 —— 等于看不见；
+     dark 反转成亮绿 #34D399（5.57 / 3.76）。 */
+  --wb-ok-on-topbar:#34D399;
+}
+/* 异常三态在深棕顶栏上反转：亮语义底 + 墨字（浅色档的深实底在深顶上边界会消失）。
+   err #F87171 墨字 5.61 / 对顶栏 5.61·3.69；warn #FBBF24 9.30；connecting #FDBA74 9.20。 */
+:root[data-theme="dark"][data-brand="ct-tier-b"] .wb-topbar .wb-pill.warn{
+  background:#FBBF24; border-color:#FBBF24; color:#1F2430}
+:root[data-theme="dark"][data-brand="ct-tier-b"] .wb-topbar .wb-pill.err{
+  background:#F87171; border-color:#F87171; color:#1F2430}
+:root[data-theme="dark"][data-brand="ct-tier-b"] .wb-topbar .wb-pill.warn .dot,
+:root[data-theme="dark"][data-brand="ct-tier-b"] .wb-topbar .wb-pill.err .dot{background:#1F2430}
 
 :root[data-brand="ct-tier-ab"]{   /* 覆盖全档（混合工作台）：顶栏 A→B 渐变白字 */
   --wb-brand:#1C6DD0; --wb-brand-2:#9C4E02; --wb-brand-soft:#F0F1FB;
@@ -230,28 +295,28 @@
   background:var(--wb-panel); border-color:var(--wb-line); color:var(--wb-ink); }
 :root[data-brand="ct-tier-b"] .wb-btn:not(.primary):not(.wb-btn-ghost):not(.wb-btn-danger):hover{
   background:var(--wb-row-hover); border-color:var(--wb-brand-line); color:var(--wb-brand-deep); }
-/* 顶栏中性控件（§5.2 / §19.2）：一律 color-mix(…, --wb-pill-base) 实底，禁 rgba 硬编码
-   半透明白/墨——半透明底 alpha≠255 会让「深/浅」判据失效（§19.2）。
-   2026-11-14 收敛：此前 .wb-btn 用 4%、.wb-lang / #wb-cthome 用 6%、#wb-bug 完全缺规则，
-   三个控件在 B 档橙色顶栏上呈三种底色（近白 / 近白 / 叶子内联的半透明墨），同排不统一。
-   现四档统一为 底 4% / hover 10% / 边框 30% / hover 边框 45%，选择器按「顶栏内中性控件」收口；
-   #wb-lang / #wb-bug / #wb-cthome 同时给 id 与类两种写法——家族里两种都存在（ct-sas2r 的
-   三个钮只有 id 没有 class，ct-sdtm 等有 class），只写类会漏、只写 id 会漏另一批。 */
+/* 顶栏中性控件（§5.2 / §19.2）：B 档走「玻璃描边」——半透明白填充 + 半透明墨描边。
+   2026-11-14 曾收敛为「底 4% / 边框 30% / 均混 --wb-pill-base」的实底配方，理由是
+   "半透明会让深/浅判据失效"；但顶栏是不透明渐变，合成结果唯一，判据可用两端实算恢复。
+   2026-11-15 用户裁定改回描边半透明：实底 #F6F0EB 与顶栏 2.28:1（右端 1.43:1），
+   四钮成白斑贴纸。现四钮统一 填充 --wb-topbar-glass / 描边 --wb-topbar-stroke，
+   文字始终 --wb-on-topbar（不透明）。选择器按「顶栏内中性控件」收口，id + 类双写——
+   #wb-lang / #wb-bug / #wb-cthome 家族里两种写法都存在（ct-sas2r 只有 id）。 */
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-btn,
 :root[data-brand="ct-tier-b"] .wb-lang,
 :root[data-brand="ct-tier-b"] #wb-lang,
 :root[data-brand="ct-tier-b"] #wb-bug,
 :root[data-brand="ct-tier-b"] #wb-cthome{
-  background:color-mix(in srgb,var(--wb-on-topbar) 4%,var(--wb-pill-base));
-  border-color:color-mix(in srgb,var(--wb-on-topbar) 30%,var(--wb-pill-base));
+  background:var(--wb-topbar-glass);
+  border-color:var(--wb-topbar-stroke);
   color:var(--wb-on-topbar); }
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-btn:hover,
 :root[data-brand="ct-tier-b"] .wb-lang:hover,
 :root[data-brand="ct-tier-b"] #wb-lang:hover,
 :root[data-brand="ct-tier-b"] #wb-bug:hover,
 :root[data-brand="ct-tier-b"] #wb-cthome:hover{
-  background:color-mix(in srgb,var(--wb-on-topbar) 10%,var(--wb-pill-base));
-  border-color:color-mix(in srgb,var(--wb-on-topbar) 45%,var(--wb-pill-base));
+  background:var(--wb-topbar-glass-hover);
+  border-color:var(--wb-topbar-stroke-hover);
   color:var(--wb-on-topbar); }
 :root[data-brand="ct-tier-b"] .wb-spinner{ border-color:rgba(31,36,48,.30); border-top-color:#1F2430; }
 :root[data-brand="ct-tier-b"] .wb-navitem.active{ color:#1F2430; }
@@ -345,30 +410,169 @@ body{
 
 
 /* ===== B 档顶栏状态 pill 四态（§19.2 跨档令牌化配方；单一真源，全家族共享） =====
- * 混合基只用 --wb-pill-base、文字只用 --wb-on-topbar、底色 alpha 恒 255；
+ * 默认态与其余三钮同形（玻璃描边，见 --wb-topbar-glass），文字只用 --wb-on-topbar；
+ * 异常三态（warn/err/connecting）仍走语义实底——语义靠底色承载，不可透明化。
  * 禁止叶子写死 rgba/#1F2430（§30.5 单一真源 + §19.2）。A/AB 深顶栏由基础令牌
- * 默认提供（深底白字），此处仅覆盖 B 档浅渐变顶栏为浅底墨字。 */
+ * 默认提供（深底白字），此处仅覆盖 B 档浅渐变顶栏。 */
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-pill{
-  background:color-mix(in srgb,var(--wb-on-topbar) 4%,var(--wb-pill-base));
-  border-color:color-mix(in srgb,var(--wb-on-topbar) 30%,var(--wb-pill-base));
-  color:var(--wb-on-topbar)}
+  background:var(--wb-topbar-glass);
+  border-color:var(--wb-topbar-stroke);
+  color:var(--wb-on-topbar);
+  /* 形态统一（2026-11-15 用户裁定）：顶栏四控件同为 radius-sm + fs-sm。
+     此前 pill 走全圆角 999px、字号 13px，三钮走 10px / 14px，
+     同一控件簇出现「一枚胶囊 + 三张方牌」两套形态（截图评阅「四个按钮不好看」）。
+     仅收口到 B 档顶栏内——内容区的计数 chip 仍按 .wb-pill 默认胶囊形态。 */
+  border-radius:var(--wb-radius-sm);
+  font-size:var(--wb-fs-sm);}
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-pill .dot{background:var(--wb-on-topbar)}
+/* ok 态：正常态低调（§19.2「正常态应低调，不该在顶栏又冒出一块实心绿」）——与同簇
+   控件同形（玻璃底 + 玻璃描边），语义交给 --wb-ok-on-topbar 静态点承载；
+   warn / err 仍语义实底抓眼。
+   2026-11-15 收敛：此前 ok 走 34% 绿实底 + 55% 绿描边，是顶栏控件簇里唯一的异色块，
+   与 §19.2 及 A/AB 档（ok 并入 ghost）两侧都不一致（ct-sdtm 用户评阅「四个按钮格式不对」）。 */
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.ok{
-  background:color-mix(in srgb,var(--wb-ok) 34%,var(--wb-pill-base));
-  border-color:color-mix(in srgb,var(--wb-ok) 55%,var(--wb-on-topbar))}
+  background:var(--wb-topbar-glass);
+  border-color:var(--wb-topbar-stroke)}
+/* 异常三态：深语义实底 + 白字（2026-11-15 用户裁定「四个按钮不好看」同批整改）。
+ * 旧配方是「语义色 30~34% 混 --wb-pill-base」→ 浅粉 #F4BAB5 / 浅棕，落在浅橙顶栏上
+ * 是一块明度接近的脏色块（实测粉底对顶栏仅 1.1:1，边界消失），既不像按钮也不够警示。
+ * 现改深实底：err #8C1D18（白字 9.11，对顶栏 3.53/5.63）、warn #7A3E02（8.34 / 3.23/5.15）——
+ * 白字与边界两项同时达标，且深块在浅橙上是「强调」而非脏斑。connecting 属过渡态、
+ * 不属异常，回玻璃形态（语义交给脉冲点），避免与 warn 撞成同一个深棕块。
+ * 四态尺寸/圆角/字号仍与玻璃钮一致，只有底色承担语义。 */
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.warn{
-  background:color-mix(in srgb,var(--wb-warn) 34%,var(--wb-pill-base));
-  border-color:color-mix(in srgb,var(--wb-warn) 55%,var(--wb-on-topbar))}
+  background:#7A3E02; border-color:#7A3E02; color:var(--wb-on-solid)}
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.err{
-  background:color-mix(in srgb,var(--wb-err) 30%,var(--wb-pill-base));
-  border-color:color-mix(in srgb,var(--wb-err) 55%,var(--wb-on-topbar))}
-:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.connecting{
-  background:color-mix(in srgb,var(--wb-brand-deep) 34%,var(--wb-pill-base));
-  border-color:color-mix(in srgb,var(--wb-brand) 55%,var(--wb-on-topbar))}
-:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.ok .dot,
+  background:#8C1D18; border-color:#8C1D18; color:var(--wb-on-solid)}
+/* connecting 不属异常，回玻璃态（与默认/ok 同形），语义交给脉冲点 —— 若也铺深实底
+   #6B3A08，会与 warn #7A3E02 撞成同一个「深棕块」，肉眼无法区分。 */
 :root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.warn .dot,
-:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.err .dot,
-:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.connecting .dot{background:var(--wb-on-topbar)}
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.err .dot{background:var(--wb-on-solid)}
+/* ok 态点用语义绿：底色不再承担语义后，语义只能由「静态点 + 文案」表达——与
+   connecting 的脉冲点靠「动 / 静」区分（§19.2）。玻璃底（#ED9F54 起）上 --wb-ok
+   仅 2.41:1，故用 --wb-ok-on-topbar(#075E42) 达 3.60:1。 */
+:root[data-brand="ct-tier-b"] .wb-topbar .wb-pill.ok .dot{background:var(--wb-ok-on-topbar)}
+
+
+/* ===== 顶栏「操作岛」形态（2026-11-16 全家族同构，§5.2 / §19.2 增补） =====
+ * 背景：D4a 比稿实测——四控件各自描边 = 4 次轮廓噪声；合成一座分段岛后轮廓从 4 降到 1，
+ * 且外框改用 --wb-on-topbar 派生 → A 档自动成「亮线岛」、B 档成「暗线岛」。
+ * 🔴 alpha 定值经两轮像素级实测校正，**不是**拍脑袋的 60%：
+ *   初版取 60%，实测 A 档仅 2.91~2.96:1（FAIL）——因为 A 档控件簇落在 #1A6AD0 段，
+ *   白叠蓝会**提亮**而非压暗，需要更高 alpha 才够 3:1；B 档 60% 则为 3.40~3.45（过线）。
+ *   现统一取 **65%**：A 档 3.17~3.19、B 档 3.61~3.64，两档同时过线并留余量。
+ *   （禁按渐变端点算：按最亮端 #EDC49B 会得出达标的错误结论，见 §19.2 教训。）
+ * 用法：顶栏动作区加 .is-segmented；岛内只放**操作**（语言 / 反馈 / CT 首页）。
+ * 🔴 状态 pill（#wb-backend）不得入岛——它是只读状态、非操作，须留在标题区（P2 形态，见下）。
+ * 特异性 :root[data-brand] .wb-topbar .wb-top-actions.is-segmented > X = (0,5,1)，
+ * 高于 A 档 :not() 链 (0,5,1)（同分后者胜）、B 档 .wb-topbar .wb-btn (0,3,1)，不必改既有档位规则。 */
+/* 🔴 等价类别名（2026-11-16 全量叶子改造实测补）：家族内两处历史类名与标准类不同名——
+ *   ct-advisor：顶栏 `.topbar` / 动作区 `.top-actions` / 钮 `.langbtn`+`.iconbtn`；
+ *   ct-protocol：状态 pill `.wb-status`（而非 `.wb-pill`）。
+ *   三者语义与标准类完全等价（§5.2 已登记 `#connPill` 为允许别名），故在**真源侧**
+ *   用「类名并集」一次覆盖，叶子**不得**再各自补样式（否则又回到分裂）。
+ *   特异性：`.topbar .top-actions.is-segmented > X` = (0,3,1)，高于叶子自有 `.langbtn` (0,1,0)。 */
+:root[data-brand] .wb-topbar .wb-top-actions.is-segmented,
+:root[data-brand] .topbar .top-actions.is-segmented{
+  display:flex;align-items:center;
+  gap:0;padding:3px;border-radius:12px;
+  background:color-mix(in srgb,var(--wb-on-topbar) 6%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wb-on-topbar) 65%,transparent)}
+/* 🔴 特异性必须压过叶子的 **ID 选择器**：真源 A 档既有规则用 `#wb-lang/#wb-bug/#wb-cthome`
+ *   （(0,1,2,0)），纯类选择器的岛规则 (0,0,4,0) 会被其压制——2026-11-16 抽检验证实测：
+ *   ct-advisor 岛内钮 border-color 仍是 hairline 灰（未透明）、ct-sas2r 钮因无 class 完全漏覆盖。
+ *   故岛内控件选择器用 `:is(类…, #wb-lang, #wb-bug, #wb-cthome)`：`:is()` 取参数最高特异性，
+ *   含 ID 即整体 (0,1,4,0)，稳定压过叶子 ID 规则；三个 ID 是 §5.2 规定的家族统一 id。 */
+:root[data-brand] .wb-topbar .wb-top-actions.is-segmented > :is(.wb-btn,.wb-lang,.langbtn,.iconbtn,#wb-lang,#wb-bug,#wb-cthome),
+:root[data-brand] .topbar .top-actions.is-segmented > :is(.wb-btn,.wb-lang,.langbtn,.iconbtn,#wb-lang,#wb-bug,#wb-cthome){
+  border-color:transparent;background:transparent;color:var(--wb-on-topbar);
+  border-radius:9px;position:relative}
+:root[data-brand] .wb-topbar .wb-top-actions.is-segmented > :is(.wb-btn,.wb-lang,.langbtn,.iconbtn,#wb-lang,#wb-bug,#wb-cthome):hover,
+:root[data-brand] .topbar .top-actions.is-segmented > :is(.wb-btn,.wb-lang,.langbtn,.iconbtn,#wb-lang,#wb-bug,#wb-cthome):hover{
+  background:color-mix(in srgb,var(--wb-on-topbar) 14%,transparent);
+  border-color:transparent;color:var(--wb-on-topbar)}
+/* 分段竖线：只在相邻两项之间画一条 —— `* + *` 保证首项不出现左线；
+   ::before 画在**后一项的左缘**，视觉上落在两段之间而非某一段内部。
+   注：分隔线不承担 WCAG 1.4.11「控件边界」职责（那是岛外框的活），故 45% 属装饰性；
+   实测 40% 时对岛底仅 ~2.0:1，近看有「断线」感，提到 45% 提升存在感但不抢轮廓。 */
+:root[data-brand] .wb-topbar .wb-top-actions.is-segmented > * + *::before,
+:root[data-brand] .topbar .top-actions.is-segmented > * + *::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:1px;height:15px;
+  background:color-mix(in srgb,var(--wb-on-topbar) 45%,transparent)}
+
+/* 状态 chip · P2 形态（贴标题区，只读）——见 §5.2「后端状态位」
+ * 病根：状态 pill 原混在右侧操作岛里，四个控件等高成排 → 「状态显示」被当成一个操作按钮，
+ * 语义错位。现移回标题区（产品名右侧），缩小为 24px chip，与只读属性一致。
+ * 尺寸走小一号档（24px / fs-2xs），与 34px 操作钮拉开层级；配色仍派生自 --wb-on-topbar。
+ * 🔴 hairline alpha 经像素级实测校正：初版 55% 实测 B 档仅 2.72:1（FAIL）——
+ *   chip 落在顶栏**最暗端**（x≈234/1414，t≈0.16，底 #EA9340），比右端暗得多，
+ *   按右端亮部估会假达标。现统一取 **65%**：B 档 3.33:1、A 档 3.79:1，两档均过线。
+ *   与岛外框同值 65%，视觉语言一致（同一族「on-topbar 派生描边」）。
+ * 🔴 排除异常三态（.warn/.err/.connecting）：语义实底优先，透明化会把警示洗掉（§19.2）；
+ *   且异常态尺寸**不缩**——24px 会削弱警示块的分量（§19.2 四态语义实底优先）。 */
+/* 🔴 含 `#wb-backend`（(0,1,4,0)）以压过叶子 ID 规则：ct-sas2r `#wb-backend{height:33px}` 等
+ *   纯类规则压不住；且必须显式 `display:inline-flex` —— ct-protocol 的 `.wb-status` 是
+ *   **inline** 元素，`height` 对 inline 无效（实测 29px 而非 24px）。
+ * 🔴 `#wb-backend` 若被 JS 切成 `.ok/.warn/.err/.connecting`，走下面「异常三态」规则。 */
+:root[data-brand] .wb-topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill):not(.warn):not(.err):not(.connecting),
+:root[data-brand] .wb-topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill):not(.warn):not(.err):not(.connecting),
+/* 🔴 `.topbar` 等价别名（2026-11-16 全量叶子改造实测补）：ct-advisor 顶栏类是 `.topbar`
+ *   （非标准 `.wb-topbar`），只写 `.wb-topbar` 前缀会让整条 P2 规则**完全不命中**——
+ *   实测 ct-advisor #connPill 高 34px、border 为 hairline 灰（叶子内联 .pill 胜出），
+ *   而 ct-protocol（.wb-topbar + .wb-status）实测 24px ✓。同 §5.2「等价类别名」纪律，
+ *   真源一次覆盖，叶子不得再各自补样式。 */
+:root[data-brand] .topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill):not(.warn):not(.err):not(.connecting),
+:root[data-brand] .topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill):not(.warn):not(.err):not(.connecting){
+  display:inline-flex;align-items:center;
+  height:24px;min-height:24px;padding:0 9px;font-size:var(--wb-fs-2xs);
+  border-radius:var(--wb-radius-pill);gap:5px;
+  background:color-mix(in srgb,var(--wb-on-topbar) 6%,transparent);
+  border-color:color-mix(in srgb,var(--wb-on-topbar) 65%,transparent);
+  color:var(--wb-on-topbar)}
+/* 异常三态若被挪进 .wb-brand（节点迁移后 warn/err/connecting 也会落进来），
+   须保持原有的 34px 体量与语义实底——否则警示块被缩小 + 透明化，双重削弱。
+   注：ct-advisor 的 `#connPill` 由 JS 切 `pill ok|warn|err|connecting`（无 .dot 子节点，
+   点走 `::after`）；ct-protocol 的 `.wb-status` 为纯文本三态（无点）。二者均无 `.dot`，
+   故 ok 点规则只对标准 `.wb-pill` 生效，别名态的点由各叶子自有伪元素/实底承载。 */
+:root[data-brand] .wb-topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).warn,
+:root[data-brand] .wb-topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).err,
+:root[data-brand] .wb-topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).connecting,
+:root[data-brand] .wb-topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).warn,
+:root[data-brand] .wb-topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).err,
+:root[data-brand] .wb-topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).connecting,
+:root[data-brand] .topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).warn,
+:root[data-brand] .topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).err,
+:root[data-brand] .topbar .wb-brand :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).connecting,
+:root[data-brand] .topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).warn,
+:root[data-brand] .topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).err,
+:root[data-brand] .topbar .wb-titles :is(.wb-pill,.wb-status,.pill,#wb-backend,#connPill).connecting{
+  display:inline-flex;align-items:center;
+  height:34px;min-height:34px;font-size:var(--wb-fs-sm);
+  border-radius:var(--wb-radius-sm)}
+
+/* P2 chip 内的状态点：chip 底比岛底更暗（B 档 chip 落在顶栏最暗端 t≈0.16），
+ * 通用 --wb-ok(#059669) 在此仅 1.42~1.54:1（FAIL）；--wb-ok-on-topbar(#075E42)
+ * 在 A 档深蓝上更低至 1.34:1。故 chip 内**不用**这两支，改回「中性点」——
+ * 与文字同色（--wb-on-topbar）：A 档白点 5.81:1、B 档墨点 5.86:1，均远超 3:1。
+ * 语义由「文案 + 静态/脉冲」承载（§19.2 ok 态低调原则），绿色在 24px chip 里
+ * 本就局促，强行保留反而制造一处对比度瑕疵。异常三态的点仍走各自语义色实底块。 */
+:root[data-brand] .wb-topbar .wb-brand :is(.wb-pill,#wb-backend).ok .dot,
+:root[data-brand] .wb-topbar .wb-titles :is(.wb-pill,#wb-backend).ok .dot,
+:root[data-brand] .topbar .wb-brand :is(.wb-pill,#wb-backend).ok .dot,
+:root[data-brand] .topbar .wb-titles :is(.wb-pill,#wb-backend).ok .dot{background:var(--wb-on-topbar)}
+:root[data-brand] .wb-topbar .wb-brand :is(.wb-pill,#wb-backend).ok .dot,
+:root[data-brand] .wb-topbar .wb-titles :is(.wb-pill,#wb-backend).ok .dot,
+:root[data-brand] .topbar .wb-brand :is(.wb-pill,#wb-backend).ok .dot,
+:root[data-brand] .topbar .wb-titles :is(.wb-pill,#wb-backend).ok .dot{box-shadow:none}
+
+/* 窄屏守卫（§5.2「窄屏重声明硬要求」同款纪律）：叶子若有 `@media (max-width:360px)` 收紧
+ * `.wb-top-actions` 内边距（ct-sdtm 为 `gap:4px` + 控件 `padding:8px 6px`），会切碎岛内
+ * 留白、让分段竖线贴到文字。此处对同一断点显式复位岛的内部分隔，保证任何叶子都不破形。 */
+@media (max-width:360px){
+  :root[data-brand] .wb-topbar .wb-top-actions.is-segmented,
+  :root[data-brand] .topbar .top-actions.is-segmented{gap:0;padding:3px}
+}
 
 /* 表单操作按钮行：统一横向间距与自动换行（deid 页 / 扫描面板等共用；此前缺失导致按钮紧贴） */
 .form-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -451,7 +655,7 @@ body{
  * ========================================================================== */
 
 /* ---- 容器与排版基座 ---- */
-.wb-deid{display:flex;flex-direction:column;gap:var(--wb-gap);max-width:1180px}
+.wb-deid{display:flex;flex-direction:column;gap:var(--wb-gap)}  /* 2026-11-16 用户裁定「结构全宽+保留文本行宽」：页面级 max-width 移除（原 1180px），文本行宽约束见 .wb-page-hero-lead / §5.6.1 */
 .wb-deid p{margin:0}
 
 /* ---- hero 说明卡：标题 / 总述 / ①②两条要点 / 反脱敏提示 ---- */
@@ -483,11 +687,6 @@ body{
 .wb-deid-tip .wb-deid-ic.sm{color:var(--wb-ok-fg)}
 
 /* ---- 面板（板块①/②） ---- */
-.wb-deid-badge{margin-left:auto;white-space:nowrap;font-size:var(--wb-fs-2xs);font-weight:700;
-  padding:2px 10px;border-radius:var(--wb-radius-pill);border:1px solid}
-.wb-deid-badge.on{color:var(--wb-ok-fg);background:var(--wb-ok-bg);
-  border-color:color-mix(in srgb,var(--wb-ok) 35%,var(--wb-panel))}
-.wb-deid-badge.off{color:var(--wb-sub);background:var(--wb-panel);border-color:var(--wb-line)}
 .wb-deid-sub{font-size:var(--wb-fs-xs);line-height:1.75;color:var(--wb-sub)}
 .wb-deid-coverage{margin-top:10px}
 /* 板块②灰置（§27.7 定稿：透明度 .55 表示不可用） */
@@ -512,8 +711,34 @@ body{
 .wb-deid-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
 .wb-deid-foot > #deidImportBtn{margin-left:auto}
 
-/* 词条统计（分类 chip + 总数） */
-.wb-deid-stats{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px}
+/* 词条统计（分类 chip + 总数）+ 占位符对照（2026-11-16 用户裁定：每条敏感词唯一占位符、界面可见） */
+.wb-deid-stats{display:block;min-height:22px}
+.wb-deid-statline{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wb-deid-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;
+  border-radius:var(--wb-radius-pill);font-size:var(--wb-fs-2xs);font-weight:600;
+  color:var(--wb-brand-deep);background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line)}
+.wb-deid-chip i{font-style:normal;font-variant-numeric:tabular-nums;opacity:.8}
+.wb-deid-total{font-size:var(--wb-fs-2xs);color:var(--wb-sub);padding-left:2px}
+.wb-deid-stats-empty{font-size:var(--wb-fs-xs);line-height:1.7;color:var(--wb-warn-fg)}
+/* 占位符对照表 */
+.wb-deid-map{margin-top:10px;border:1px solid var(--wb-line);border-radius:var(--wb-radius-sm);
+  background:var(--wb-bg);overflow:hidden}
+.wb-deid-map-hd{padding:7px 11px;font-size:var(--wb-fs-2xs);font-weight:600;color:var(--wb-sub);
+  background:var(--wb-bg-2);border-bottom:1px solid var(--wb-line);line-height:1.5}
+.wb-deid-map-empty{padding:10px 11px;font-size:var(--wb-fs-xs);color:var(--wb-sub)}
+.wb-deid-map-cols,.wb-deid-map-row{display:grid;grid-template-columns:74px minmax(0,1fr) 16px 92px;
+  align-items:center;gap:8px;padding:6px 11px;font-size:var(--wb-fs-xs)}
+.wb-deid-map-cols{color:var(--wb-sub);font-size:var(--wb-fs-2xs);border-bottom:1px solid var(--wb-line)}
+.wb-deid-map-row+.wb-deid-map-row{border-top:1px solid var(--wb-line)}
+.wb-deid-map-cat{color:var(--wb-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-deid-map-term{color:var(--wb-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-deid-map-arrow{color:var(--wb-sub);text-align:center}
+.wb-deid-map-ph{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--wb-fs-2xs);
+  font-weight:700;color:var(--wb-brand-deep);background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line);
+  border-radius:var(--wb-radius-sm);padding:2px 5px;text-align:center;white-space:nowrap}
+@media (max-width:768px){
+  .wb-deid-map-cols,.wb-deid-map-row{grid-template-columns:60px minmax(0,1fr) 14px 78px;gap:5px;padding:6px 8px}
+}
 .wb-deid-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;
   border-radius:var(--wb-radius-pill);font-size:var(--wb-fs-2xs);font-weight:600;
   color:var(--wb-brand-deep);background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line)}
@@ -626,7 +851,7 @@ body{
  * B 档页面骨架（通用页 hero + 面板）—— 与 §27.10 deid 组件同款视觉，
  * 供普通页（如系统选项）与 deid 组件共用；页面只套类、不写样式。
  * ========================================================================== */
-.wb-page{display:flex;flex-direction:column;gap:var(--wb-gap);max-width:1180px}
+.wb-page{display:flex;flex-direction:column;gap:var(--wb-gap)}  /* 2026-11-16 用户裁定「结构全宽+保留文本行宽」：移除页面级 max-width:1180px（超宽屏右侧留白达 508px）；外框恒全宽见 §5.6.1，文本行宽约束仍由 .wb-page-hero-lead(1080px) 等承担 */
 .wb-page-hero{position:relative;overflow:hidden;background:var(--wb-panel);
   border:1px solid var(--wb-line);border-radius:var(--wb-radius);box-shadow:var(--wb-shadow-sm);
   padding:var(--wb-pad)}
@@ -638,8 +863,10 @@ body{
   background:var(--wb-brand-soft);border:1px solid var(--wb-brand-line)}
 .wb-page-hero-ic svg{width:22px;height:22px}
 .wb-page-hero h2{margin:0;font-size:var(--wb-fs-xl);font-weight:800;color:var(--wb-ink);letter-spacing:.01em}
+/* 2026-11-16 用户裁定：统一子页面导语断行均衡（§27.12 / §27.7）——1080px 行宽内均衡两行，
+   消除中文长导语末尾单字孤行；computed max-width 仍 1080px，§5.6.1 判据不变。deid/settings 通用。 */
 .wb-page-hero-lead{position:relative;margin-top:10px;color:var(--wb-sub);
-  font-size:var(--wb-fs-sm);line-height:1.75;max-width:860px}
+  font-size:var(--wb-fs-sm);line-height:1.75;max-width:1080px;text-wrap:balance}
 .wb-panel{background:var(--wb-panel);border:1px solid var(--wb-line);
   border-radius:var(--wb-radius);box-shadow:var(--wb-shadow-sm);overflow:hidden}
 .wb-panel-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
@@ -653,6 +880,16 @@ body{
   padding:2px 10px;border-radius:var(--wb-radius-pill);border:1px solid}
 .wb-panel.is-off{opacity:.55}
 .wb-panel.is-off:hover{opacity:.72;transition:opacity .15s}
+/* 主操作面板：顶边品牌条（2026-11-15 由叶子 .wb-card.accent 上收为骨架变体，§27.12-6） */
+.wb-panel.accent{border-top:3px solid var(--wb-brand)}
+/* 面板/页面内小节标题（§27.11-2 三级标尺之二：14px/700 + 3×12 浅橙标尺）。
+ * 与面板标题带（.wb-panel-hd h3，800/实橙 3×14）区分：靠字重与标尺深浅表达层级，不靠变色文字。
+ * 用于一个面板内含多个小节的场景（原叶子 .wb-h3 卡内小节语义）。 */
+.wb-sec{margin:18px 0 10px;font-size:var(--wb-fs-sm);font-weight:700;color:var(--wb-ink);
+  display:flex;align-items:center;gap:8px}
+.wb-sec::before{content:"";width:3px;height:12px;border-radius:2px;
+  background:var(--wb-brand-line);flex:0 0 auto}
+.wb-panel-bd > .wb-sec:first-child{margin-top:0}
 
 /* =============================================================================
  * §27.13 系统选项子页面（共享组件 wb-settings-page.js 专用，单一真源）
@@ -673,8 +910,16 @@ body{
 .wb-set-item h4{margin:0 0 9px;font-size:var(--wb-fs-sm);color:var(--wb-ink);font-weight:700}
 .wb-set-list{margin:0;padding-left:18px;color:var(--wb-sub);font-size:var(--wb-fs-xs);line-height:1.75}
 .wb-set-list li{margin:2px 0}
-.wb-set-foot{margin:14px 0 0;line-height:1.65;color:var(--wb-sub);font-size:var(--wb-fs-xs)}
-.wb-set-sub{margin:0;line-height:1.6;color:var(--wb-sub);font-size:var(--wb-fs-xs)}
+/* 2026-11-16 用户裁定：settings 叙述块行宽约束（§5.6.1 / §27.13）——与 hero 导语 1080px 对齐，
+   避免宽屏下脚注/说明横向铺满（1920 视口实测 1608px）影响可读性；box-sizing:border-box 全局生效 */
+.wb-set-foot{margin:14px 0 0;line-height:1.65;color:var(--wb-sub);font-size:var(--wb-fs-xs);max-width:1080px}
+.wb-set-sub{margin:0;line-height:1.6;color:var(--wb-sub);font-size:var(--wb-fs-xs);max-width:1080px}
+/* 2026-11-16：相邻说明段（如「凭证仅存本机」+「API 格式要求」）原本 margin:0 紧贴成一整块，视觉上分不出段；
+   这里只给相邻兄弟留 6px，单段场景不受影响。.wb-set-list.is-format = 格式说明列表（同 1080px 行宽） */
+.wb-set-sub + .wb-set-sub,
+.wb-set-sub + .wb-set-list{margin-top:6px}
+.wb-set-list.is-format{max-width:1080px;margin-bottom:2px}
+.wb-set-list.is-format b{color:var(--wb-ink);font-weight:700}
 .wb-set-lock{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--wb-fs-xs);
   font-weight:700;color:var(--wb-brand-deep);background:var(--wb-brand-soft);
   border:1px solid var(--wb-brand-line);border-radius:var(--wb-radius-pill);padding:5px 11px;white-space:nowrap}
@@ -694,6 +939,9 @@ textarea.wb-set-input{resize:vertical;min-height:64px}
 .wb-set-note{display:flex;gap:10px;align-items:flex-start;background:var(--wb-brand-soft);
   border:1px solid var(--wb-brand-line);border-radius:var(--wb-radius-sm);
   padding:11px 13px;margin-top:16px;font-size:var(--wb-fs-xs);line-height:1.65;color:var(--wb-sub)}
+/* 提示框是**有背景/边框的容器**，容器本身须撑满面板（限宽会让色块右半边断开，2026-11-16 用户反馈难看）；
+   行宽规范（§5.6.1 保留文本行宽 1080px）作用在内部文本上，不进容器。 */
+.wb-set-note > span{max-width:1080px}
 .wb-set-note svg{width:16px;height:16px;color:var(--wb-brand-deep);flex:0 0 auto;margin-top:1px}
 .wb-set-sep{border:none;border-top:1px solid var(--wb-line);margin:18px 0}
 .wb-set-h3{margin:0 0 2px;padding-left:11px;border-left:3px solid var(--wb-brand);

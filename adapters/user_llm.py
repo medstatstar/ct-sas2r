@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ct-base · 用户自带大模型直连客户端（OpenAI 兼容 /chat/completions，纯标准库）
+ct-base · 用户自带大模型直连客户端（OpenAI 兼容 / Anthropic 原生双格式，纯标准库）
 ================================================================================
 家族**单一真相源**（ct-base §29.13「用户自带大模型覆盖」）。
 
@@ -14,15 +14,23 @@ ct-base · 用户自带大模型直连客户端（OpenAI 兼容 /chat/completion
   后端在所有大模型调用处优先直连用户的端点，默认大模型（如 Coze 共用端点）作回退。
 - 安全边界：密钥**绝不**写入磁盘/日志；密钥只来自前端随请求注入的 `llm_config`
   字段（内存态，用完即弃）。与「工作台应用发布」场景一致——共享/托管环境不落盘用户密钥。
-- 兼容：任何 OpenAI 兼容端点（OpenAI / DeepSeek / 通义 / 本地 vLLM / ollama 等）。
-  base_url 容忍 /v1 或裸域名或已含 /chat/completions。
+- **两种 API 格式（2026-11-16 新增，§27.13「API 格式支持」）**：
+  * `openai`（默认）：OpenAI 兼容 `/chat/completions`——OpenAI / DeepSeek / 通义 /
+    Kimi / 本地 vLLM / ollama 等；鉴权 `Authorization: Bearer`；body 用 `messages` 数组，
+    system 走 `role=system`；响应取 `choices[0].message.content`。
+  * `anthropic`：Anthropic 原生 `/v1/messages`——Claude 官方端点或兼容代理；鉴权 `x-api-key`
+    + `anthropic-version`；`system` 是**顶层字段**（不在 messages 内）、`max_tokens` **必填**；
+    响应取 `content[]` 中 `type=="text"` 的片段拼接。
+  格式判定 `resolve_api_format()`：显式 `api_format` 优先，缺省按 base_url 关键词
+  （anthropic / claude）自动识别，否则 openai——老配置（无该字段）行为不变。
+- base_url 容忍：`/v1`、裸域名、已含 `/chat/completions`（或 Anthropic 的 `/messages`）。
 - 出站门控：`_resolve_url` 默认只允许 https；明文 http 仅放行回环
   （127.0.0.1 / localhost），防内网穿透与明文泄露。
 - **与飞书 configtbl 默认配置的配合（优先级，§29.13.2）**：家族「发布为应用」的后台默认大模型
   由 `llm_config.resolve_llm_config()` 从飞书共享 configtbl（CT_LLM_*）解析（§12），这是**系统默认**
   模型（LongCat 等）。本模块承载的「用户自定义配置」是 **per-user override**：
-  当且仅当用户在系统选项页填写且勾选「优先用我的大模型」时，前端才随 `/api/proxy` 注入
-  `llm_config`，并**优先于飞书默认**直连用户的端点；用户未配置时回落飞书默认
+  当且仅当用户在系统选项页填写了合法三要素（**配置即生效，无勾选框**，2026-11-16 裁定）时，
+  前端随 `/api/proxy` 注入 `llm_config`，并**优先于飞书默认**直连用户的端点；用户未配置时回落飞书默认
   （→ 打包快照 backend.llm → 内置兜底）。二者键名不同（用户用 base_url/api_key/model；
   飞书默认用 baseUrl/model + apiKeyEnv/apiKeyFile），属不同调用路径，由路由层按优先级择一，
   而非合并为同一配置对象——详见 server.py `/api/proxy` 与 §29.13.2。
@@ -51,6 +59,7 @@ import urllib.request
 
 __all__ = [
     "is_valid",
+    "resolve_api_format",
     "resolve_url",
     "normalize_messages",
     "call_chat",
@@ -64,6 +73,12 @@ __all__ = [
 _ALLOWED_SCHEMES = ("https",)
 # 明文 http 仅放行的回环主机（本地 vLLM / ollama 等）
 _LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
+# 支持的 API 格式（§27.13「API 格式支持」）
+API_FORMATS = ("openai", "anthropic")
+DEFAULT_API_FORMAT = "openai"
+# Anthropic 原生端点要求必填 max_tokens；缺省给足量以避免长方案被截断
+_DEFAULT_MAX_TOKENS = 4096
+_ANTHROPIC_VERSION = "2023-06-01"
 
 
 def is_valid(cfg: dict | None) -> bool:
@@ -84,8 +99,37 @@ def user_override_config(user_cfg: dict | None) -> dict | None:
     return user_cfg if is_valid(user_cfg) else None
 
 
-def resolve_url(base_url: str) -> str:
-    """把用户给的 base_url 归一化为 /chat/completions 完整地址。
+def resolve_api_format(cfg: dict | None) -> str:
+    """判定该配置该按哪种 API 格式发请求（§27.13「API 格式支持」）。
+
+    显式 `api_format`（openai / anthropic）优先；缺省按 base_url 关键词自动识别
+    （含 anthropic / claude → anthropic），否则回 DEFAULT_API_FORMAT。
+    老配置没有该字段 → 行为与旧版完全一致（openai），不需要迁移。
+    """
+    fmt = str((cfg or {}).get("api_format") or "").strip().lower()
+    if fmt in API_FORMATS:
+        return fmt
+    u = str((cfg or {}).get("base_url") or "").lower()
+    if "anthropic" in u or "claude" in u:
+        return "anthropic"
+    return DEFAULT_API_FORMAT
+
+
+def _check_scheme(u: str) -> None:
+    """出站协议门控：https 一律放行；明文 http 仅回环；其它一律拒绝。"""
+    if u.startswith("http://"):
+        host = u[len("http://"):].split("/", 1)[0].split(":", 1)[0].lower()
+        if host not in _LOOPBACK_HOSTS:
+            raise ValueError("明文 http 仅允许回环（127.0.0.1 / localhost），外网请用 https")
+    elif not u.startswith("https://"):
+        raise ValueError("base_url 须以 https:// 开头（回环可用 http://127.0.0.1/localhost）")
+
+
+def resolve_url(base_url: str, api_format: str = DEFAULT_API_FORMAT) -> str:
+    """把用户给的 base_url 归一化为完整请求地址。
+
+    - openai   → `/chat/completions`（已含则不重复拼）
+    - anthropic→ `/v1/messages`（已含 `/messages` 原样；已带 `/v1` 只补 `/messages`）
 
     安全门控：https 一律放行；明文 http 仅允许回环（127.0.0.1/localhost）；
     其它协议/主机一律拒绝（防内网穿透与明文泄露，见 §29.13）。
@@ -93,12 +137,12 @@ def resolve_url(base_url: str) -> str:
     u = (base_url or "").strip()
     if not u:
         raise ValueError("base_url 为空")
-    if u.startswith("http://"):
-        host = u[len("http://"):].split("/", 1)[0].split(":", 1)[0].lower()
-        if host not in _LOOPBACK_HOSTS:
-            raise ValueError("明文 http 仅允许回环（127.0.0.1 / localhost），外网请用 https")
-    elif not u.startswith("https://"):
-        raise ValueError("base_url 须以 https:// 开头（回环可用 http://127.0.0.1/localhost）")
+    _check_scheme(u)
+    if api_format == "anthropic":
+        if "/messages" in u:
+            return u
+        base = u.rstrip("/")
+        return (base + "/messages") if base.endswith("/v1") else (base + "/v1/messages")
     if "/chat/completions" in u:
         return u
     return u.rstrip("/") + "/chat/completions"
@@ -128,38 +172,97 @@ def normalize_messages(cfg: dict, messages: list[dict]) -> list[dict]:
     return msgs
 
 
+def _temperature(cfg: dict, temperature: float | None, cap: float | None = None) -> float:
+    """温度归一：cfg 优先 → 调用方 → 0.3；Anthropic 上限 1.0（超出会被端点拒绝）。"""
+    try:
+        tv = float(cfg.get("temperature", temperature if temperature is not None else 0.3))
+    except (TypeError, ValueError):
+        tv = 0.3
+    if tv < 0:
+        tv = 0.0
+    if cap is not None and tv > cap:
+        tv = cap
+    elif cap is None and tv > 2:
+        tv = 2.0
+    return tv
+
+
+def _anthropic_payload(cfg: dict, messages: list[dict], temperature: float | None) -> dict:
+    """构造 Anthropic `/v1/messages` 请求体：system 提到顶层、其余消息保序。"""
+    msgs = [dict(m) for m in (messages or [])]
+    sys_parts = [str(m.get("content") or "").strip() for m in msgs if m.get("role") == "system"]
+    sp = (cfg.get("system_prompt") or "").strip()
+    if sp:
+        sys_parts.append(sp)          # 与 OpenAI 路径同口径：领域约束在前、用户偏好在后
+    conv = []
+    for m in msgs:
+        role = m.get("role")
+        if role == "system":
+            continue
+        conv.append({"role": "user" if role not in ("user", "assistant") else role,
+                     "content": m.get("content") or ""})
+    if not conv:                       # Anthropic 要求 messages 非空
+        conv = [{"role": "user", "content": "ping"}]
+    try:
+        max_tokens = int(cfg.get("max_tokens") or _DEFAULT_MAX_TOKENS)
+    except (TypeError, ValueError):
+        max_tokens = _DEFAULT_MAX_TOKENS
+    body = {
+        "model": cfg["model"],
+        "max_tokens": max_tokens if max_tokens > 0 else _DEFAULT_MAX_TOKENS,
+        "messages": conv,
+        "temperature": _temperature(cfg, temperature, cap=1.0),
+    }
+    sys_txt = "\n\n".join([p for p in sys_parts if p])
+    if sys_txt:
+        body["system"] = sys_txt
+    return body
+
+
 def call_chat(cfg: dict, messages: list[dict], temperature: float | None = None,
               timeout: int = 120) -> str:
-    """直连用户 OpenAI 兼容端点，返回助手消息文本。
+    """直连用户端点，返回助手消息文本（按 `api_format` 走 OpenAI 兼容或 Anthropic 原生）。
 
     参数:
-      cfg: {base_url, api_key, model, system_prompt?, temperature?}
-      messages: OpenAI 格式消息列表
+      cfg: {base_url, api_key, model, api_format?, system_prompt?, temperature?, max_tokens?}
+      messages: OpenAI 风格消息列表（Anthropic 路径内部自动转换 system / max_tokens）
     返回: 模型生成的文本（str）
-    异常: ValueError（配置/URL 非法）/ urllib 异常（网络/HTTP 错误）——由调用方捕获。
+    异常: ValueError（配置/URL 非法）/ RuntimeError（HTTP 错误、响应结构不符）——由调用方捕获。
     """
     if not is_valid(cfg):
         raise ValueError("用户大模型配置不完整（需 base_url / api_key / model）")
-    url = resolve_url(cfg["base_url"])
-    msgs = normalize_messages(cfg, messages)
-    body = {
-        "model": cfg["model"],
-        "messages": msgs,
-        # cfg.temperature 优先，否则用调用方传入的 temperature，最后兜底 0.3
-        "temperature": cfg.get("temperature", temperature if temperature is not None else 0.3),
-    }
+    fmt = resolve_api_format(cfg)
+    url = resolve_url(cfg["base_url"], fmt)
+    if fmt == "anthropic":
+        body = _anthropic_payload(cfg, messages, temperature)
+        headers = {"x-api-key": cfg["api_key"],
+                   "anthropic-version": _ANTHROPIC_VERSION,
+                   "Content-Type": "application/json"}
+    else:
+        body = {
+            "model": cfg["model"],
+            "messages": normalize_messages(cfg, messages),
+            # cfg.temperature 优先，否则用调用方传入的 temperature，最后兜底 0.3
+            "temperature": _temperature(cfg, temperature),
+        }
+        headers = {"Authorization": "Bearer " + cfg["api_key"],
+                   "Content-Type": "application/json"}
     data = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=data,
-        headers={"Authorization": "Bearer " + cfg["api_key"],
-                 "Content-Type": "application/json"},
-        method="POST")
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             resp = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raw = e.read().decode("utf-8", "replace")
         raise RuntimeError("HTTP %d: %s" % (e.code, raw[:500])) from e
+    if fmt == "anthropic":
+        blocks = resp.get("content") if isinstance(resp, dict) else None
+        if isinstance(blocks, list):
+            text = "".join(str(b.get("text") or "") for b in blocks
+                           if isinstance(b, dict) and b.get("type") in (None, "text"))
+            if text:
+                return text
+        raise RuntimeError("端点响应缺少 content[].text（Anthropic /v1/messages 格式）：%s" % str(resp)[:300])
     try:
         return resp["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as e:
@@ -226,7 +329,21 @@ if __name__ == "__main__":
                 print("OK  ", c, "->", resolve_url(c))
             except ValueError as e:
                 print("BLOCK", c, "->", e)
+        print("--- anthropic ---")
+        for c in ["https://api.anthropic.com", "https://api.anthropic.com/v1",
+                  "https://api.anthropic.com/v1/messages", "https://proxy.example.com/claude"]:
+            print("OK  ", c, "->", resolve_url(c, "anthropic"))
+        print("--- api_format 识别 ---")
+        for c in [{"base_url": "https://api.anthropic.com"},
+                  {"base_url": "https://api.openai.com/v1"},
+                  {"base_url": "https://x/v1", "api_format": "Anthropic"},
+                  {"base_url": "https://api.deepseek.com/v1"}]:
+            print("fmt ", c["base_url"], "->", resolve_api_format(c))
         print("is_valid(full)=", is_valid({"base_url": "https://x/v1", "api_key": "k", "model": "m"}))
         print("is_valid(partial)=", is_valid({"base_url": "https://x/v1", "api_key": "k"}))
+        print("anthropic body=", json.dumps(_anthropic_payload(
+            {"model": "m", "system_prompt": "偏好", "temperature": 1.5},
+            [{"role": "system", "content": "领域约束"}, {"role": "user", "content": "hi"}], None),
+            ensure_ascii=False))
     else:
         print("用法: python user_llm.py selftest")

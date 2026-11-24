@@ -157,10 +157,11 @@
     '方案/项目': 'STUDY', '方案': 'STUDY', '研究者': 'PERSON'
   };
   function parseTerms(text) {
+    /* 分隔符容错：中英文冒号 `:` `：` 与中英文逗号 `,` `，` 均可（2026-11-16 裁定）。 */
     return String(text || '').split(/\r?\n/).map(function (line) {
       var l = line.trim();
       if (!l) return null;
-      var m = l.match(/^(.+?)[:：](.+)$/);
+      var m = l.match(/^(.+?)[:：,，](.+)$/);
       if (m) {
         var cat = m[1].trim(), t = m[2].trim();
         return { t: t, code: CAT_ZH[cat] || cat.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'SENS' };

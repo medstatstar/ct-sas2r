@@ -3,33 +3,42 @@
   "ct_base": "C:\\Users\\WintoneFileSrv\\.workbuddy\\skills\\ct-base",
   "skill": "ct-sas2r",
   "files": [
+    "wb-settings-page.js",
     "tokens.css",
     "wb-thinlink.css",
+    "wb-capabilities.js",
     "wb-deid.js",
     "wb-deid-gate.js",
+    "wb-deid-i18n.js",
+    "wb-deid-status.js",
     "wb-deid-page.js",
-    "wb-settings-page.js",
+    "wb-system-options.js",
     "wb-thinlink.js",
     "workbench.config.schema.json",
     "thin-links.js"
   ],
   "backups": [
-    "C:\\Users\\WintoneFileSrv\\.workbuddy\\skills\\ct-sas2r\\workbench\\tokens.css.ctbase_bak_20261114-215610"
+    "C:\\Users\\WintoneFileSrv\\.workbuddy\\skills\\ct-sas2r\\workbench\\wb-settings-page.js.ctbase_bak_20261124-104322"
   ],
   "unchanged": [
+    "tokens.css",
     "wb-thinlink.css",
+    "wb-capabilities.js",
     "wb-deid.js",
     "wb-deid-gate.js",
+    "wb-deid-i18n.js",
+    "wb-deid-status.js",
     "wb-deid-page.js",
-    "wb-settings-page.js",
+    "wb-system-options.js",
     "wb-thinlink.js",
     "workbench.config.schema.json",
     "thin-links.js"
   ],
   "skipped_not_referenced": [
+    "wb-settings-host.js",
     "ct-ctx-sdk.js"
   ],
   "skipped_exempt": [],
   "skipped_no_config": [],
-  "timestamp": "2026-11-14T21:56:10.277823"
+  "timestamp": "2026-11-24T10:43:22.391708"
 }

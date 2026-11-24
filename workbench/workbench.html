@@ -303,6 +303,7 @@
       border-radius:50%;background:radial-gradient(circle,var(--wb-brand-soft),transparent 70%);pointer-events:none}
     .hero h2{margin:0 0 8px;font-size:var(--wb-fs-xl)}
     .hero p{margin:0;color:var(--wb-sub);font-size:var(--wb-fs-sm);line-height:1.7}
+    /* deid 导语断行均衡已上移 tokens.css .wb-page-hero-lead（§27.12，全家族统一子页面通用） */
     .panel{background:var(--wb-panel);border:1px solid var(--wb-line);border-radius:var(--wb-radius);
       padding:var(--wb-pad);margin-bottom:16px;box-shadow:var(--wb-shadow-sm)}
     .panel h3{margin:0 0 8px;font-size:var(--wb-fs-sm)}
@@ -414,19 +415,27 @@
     <header class="wb-topbar">
       <div class="wb-brand"><img src="./icon.svg?v=hub" alt="ct-sas2r" style="width:40px;height:40px" onerror="this.style.display='none'"></div>
       <div class="wb-titles">
-        <h1 id="wb-title" data-i18n="appName">SAS→R 移植工作台</h1>
-        <p id="wb-sub" data-i18n="appHint">SAS→R 等价层 + 验证 + 编排的前端枢纽</p>
+        <!-- 🔴 pill 必须是 h1 的**兄弟**、不得放进 h1 内：本页 i18n 对 [data-i18n] 元素整体
+             textContent 重写（workbench.html 行 889），h1 若含 pill 子节点会被一并清除
+             （2026-11-16 抽检实测：JS 运行后 #wb-backend 消失、smokeCheck 报 missing）。 -->
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          <h1 id="wb-title" data-i18n="appName">SAS→R 移植工作台</h1>
+          <span class="wb-pill" id="wb-backend"><span class="dot"></span><span data-i18n="backend">后端</span></span>
+        </div>
+        <p id="wb-sub" data-i18n="appHint">SAS→R 等价层、验证与编排工作台</p>
       </div>
-      <span class="wb-pill" id="wb-backend"><span class="dot"></span><span data-i18n="backend">后端</span></span>
-      <button id="wb-lang" role="button" aria-label="切换语言" title="切换语言" onclick="wbToggleLang()">
+      <!-- §5.2 / §19.2 v1.4.68：动作区改为分段操作岛（.is-segmented）；状态 pill 移入标题区（P2） -->
+      <div class="wb-top-actions is-segmented">
+      <button class="wb-lang" id="wb-lang" role="button" data-i18n-aria-label="langSwitch" data-i18n-title="langSwitch" aria-label="切换语言" title="切换语言" onclick="wbToggleLang()">
         <span class="wb-icon" data-ico="lang"></span><span id="langLabel">EN</span>
       </button>
-      <button id="wb-bug" data-i18n-title="bugBtnTitle" title="报告问题" onclick="wbOpenBug()">
+      <button class="wb-btn" id="wb-bug" data-i18n-title="bugBtnTitle" title="报告问题" onclick="wbOpenBug()">
         <span class="wb-icon" data-ico="bug"></span><span data-i18n="bugBtn">反馈</span>
       </button>
-      <button id="wb-cthome" data-i18n-title="ctHomeTitle" data-i18n-aria-label="ctHome" title="返回 CT 首页" aria-label="返回 CT 首页" onclick="wbGoCtHome()">
+      <button class="wb-btn" id="wb-cthome" data-i18n-title="ctHomeTitle" data-i18n-aria-label="ctHome" title="返回 CT 首页" aria-label="返回 CT 首页" onclick="wbGoCtHome()">
         <span class="wb-icon" data-ico="home"></span><span class="lbl" data-i18n="ctHome">CT 首页</span>
       </button>
+      </div>
     </header>
 
     <div class="wb-lite-notice">
@@ -436,18 +445,18 @@
 
     <div class="wb-body">
       <nav class="wb-side" id="wb-side" onclick="if(!event.target.closest('.wb-navitem')) toggleSide()">
-        <div class="side-group-label" data-i18n="sideGroupCore">枢纽核心</div>
+        <div class="side-group-label" data-i18n="sideGroupStart">开始迁移</div>
         <a class="wb-navitem active" data-view="console"><span class="wb-icon" data-ico="swap"></span><span class="lbl" data-i18n="navConsole">迁移工作台</span></a>
-        <div class="side-group-label" data-i18n="sideGroupHub">枢纽与注册</div>
+        <div class="side-group-label" data-i18n="sideGroupKnowledge">知识与依据</div>
         <a class="wb-navitem" data-view="catalog"><span class="wb-icon" data-ico="catalog"></span><span class="lbl" data-i18n="navCatalog">等价目录与分歧</span></a>
-        <a class="wb-navitem" data-view="units"><span class="wb-icon" data-ico="grid"></span><span class="lbl" data-i18n="navUnits">原子单元</span></a>
-        <a class="wb-navitem" data-view="links"><span class="wb-icon" data-ico="hub"></span><span class="lbl" data-i18n="navLinks">分域编排与薄连接</span></a>
         <a class="wb-navitem" data-view="overview"><span class="wb-icon" data-ico="book"></span><span class="lbl" data-i18n="navOverview">概览与方法学</span></a>
         <a class="wb-navitem" data-view="examples"><span class="wb-icon" data-ico="book"></span><span class="lbl" data-i18n="navExamples">示例案例</span></a>
-        <div class="side-group-label" data-i18n="sideGroupCompliance">合规与红线</div>
-        <a class="wb-navitem" data-view="deid"><span class="wb-icon" data-ico="shield"></span><span class="lbl" data-i18n="navDeid">敏感信息屏蔽</span></a>
+        <div class="side-group-label" data-i18n="sideGroupOrchestrate">编排与连接</div>
+        <a class="wb-navitem" data-view="units"><span class="wb-icon" data-ico="grid"></span><span class="lbl" data-i18n="navUnits">原子单元</span></a>
+        <a class="wb-navitem" data-view="links"><span class="wb-icon" data-ico="hub"></span><span class="lbl" data-i18n="navLinks">跨技能编排与跳转</span></a>
+        <div class="side-group-label" data-i18n="sideGroupSystem">记录与系统</div>
         <a class="wb-navitem" data-view="history"><span class="wb-icon" data-ico="clock"></span><span class="lbl" data-i18n="navHistory">迁移历史</span></a>
-        <div class="side-group-label" data-i18n="sideGroupSystem">系统设置</div>
+        <a class="wb-navitem" data-view="deid"><span class="wb-icon" data-ico="shield"></span><span class="lbl" data-i18n="navDeid">敏感信息屏蔽</span></a>
         <a class="wb-navitem" data-view="settings"><span class="wb-icon" data-ico="gear"></span><span class="lbl" data-i18n="navSettings">系统选项</span></a>
         <div class="side-tip" data-i18n="sideTip">点击空白折叠侧栏</div>
       </nav>
@@ -463,7 +472,7 @@
             <div class="wb-hero-stats">
               <div class="wb-hero-chip"><span class="wb-hc-v">8</span><span class="wb-hc-l" data-i18n="heroStatUnits">原子单元</span></div>
               <div class="wb-hero-chip"><span class="wb-hc-v">11</span><span class="wb-hc-l" data-i18n="heroStatDiv">数值分歧类</span></div>
-              <div class="wb-hero-chip"><span class="wb-hc-v">5</span><span class="wb-hc-l" data-i18n="heroStatDomains">域薄连接</span></div>
+              <div class="wb-hero-chip"><span class="wb-hc-v">5</span><span class="wb-hc-l" data-i18n="heroStatDomains">可跳转技能域</span></div>
               <div class="wb-hero-chip"><span class="wb-hc-v">3</span><span class="wb-hc-l" data-i18n="heroStatTiers">Tier 分层</span></div>
             </div>
           </div>
@@ -491,8 +500,6 @@
               </div>
               <div class="wb-actionbar">
                 <div class="wb-actionbar-aux">
-                  <label class="wb-check"><input type="checkbox" id="useUserLlm" onchange="window.wbOnPreferToggle&&wbOnPreferToggle()" /> <span data-i18n="setPreferUser">优先用我的大模型（系统选项配置）</span></label>
-                  <span id="llmPreferStatus" class="muted"></span>
                   <span class="wb-keyhint" data-i18n="sendHint">Ctrl+Enter 生成</span>
                 </div>
                 <button class="wb-btn primary wb-cta" id="wb-main-btn" data-gen="res-console" onclick="genPlan('generic', document.getElementById('consoleType').value, document.getElementById('consoleCode').value, 'res-console')">
@@ -597,8 +604,8 @@
         <!-- ============ 分域编排与薄连接（§24 主收敛面） ============ -->
         <section class="view" id="view-links">
           <div class="wb-hero">
-            <h2 data-i18n="navLinks">分域编排与薄连接</h2>
-            <p data-i18n="moduleLinksDesc">五条薄连接的唯一注册表：契约与证据状态收口于此，叶子工作台只做 SAS 来源检测与深链回流，不复制等价逻辑。</p>
+            <h2 data-i18n="navLinks">跨技能编排与跳转</h2>
+            <p data-i18n="moduleLinksDesc">各技能的迁移入口一览（五个专业域 + 两项本工作台直接执行的能力）：契约与证据状态集中在这里，各技能工作台只负责识别 SAS 输入并跳转回来，不重复等价逻辑。</p>
           </div>
           <div class="link-note" id="wb-deeplink-note" style="display:none"></div>
           <div class="link-note" data-i18n="linksBoundary">边界：本视图只呈现状态、方案与跳转。U8 真实跨域编排与 HITL 人工闸仍在智能体侧（workbench_ui.md §16），工作台不承诺自动跑完 5 个技能。</div>
@@ -686,7 +693,7 @@
   <div class="wb-toast" id="wb-toast"></div>
 
   <!-- ===== 配置：优先 /api/config，次内嵌（保证 file:// 可渲染） ===== -->
-  <script id="wb-config" type="application/json">{"skill":"ct-sas2r","version":"0.9.0","title":{"zh":"SAS→R 移植工作台","en":"SAS→R Migration Workbench"},"theme":{"brand":"ct-tier-b","mode":"light"},"backend":{"mode":"local","port":8791},"i18n":{"defaultLang":"zh","dictionaries":"inline"},"compliance":{"tier":"B","deidGate":"required","skillPackagePublish":"forbidden"},"views":[{"id":"console","icon":"swap","label":{"zh":"迁移工作台","en":"Migration Console"}},{"id":"catalog","icon":"catalog","label":{"zh":"等价目录与分歧","en":"Catalog & Divergences"}},{"id":"units","icon":"grid","label":{"zh":"原子单元","en":"Atomic Units"}},{"id":"links","icon":"swap","label":{"zh":"分域编排与薄连接","en":"Domains & Thin Links"}},{"id":"overview","icon":"book","label":{"zh":"概览与方法学","en":"Overview"}},{"id":"examples","icon":"book","label":{"zh":"示例案例","en":"Examples"}},{"id":"deid","icon":"shield","label":{"zh":"敏感信息屏蔽","en":"Sensitive Information Masking"},"label_zh":"敏感信息屏蔽","label_en":"Sensitive Information Masking"},{"id":"history","icon":"clock","label":{"zh":"迁移历史","en":"History"}},{"id":"settings","icon":"gear","label":{"zh":"系统选项","en":"System Options"}}],"systemOptions":{"sections":[]},"examples":[{"id":"1","level":1,"title_zh":"把 SAS 数据集无损读入 R","title_en":"Load a SAS dataset into R losslessly","you_zh":"把 data/raw 下的 .sas7bdat 数据集读进 R，保留变量标签、显示格式与缺失值编码。","you_en":"Load the .sas7bdat datasets under data/raw into R, preserving variable labels, display formats, and missing-value codes.","bot_zh":"已用 haven::read_sas 读入 3 个数据集（DM 50 行 / LB 820 行 / VS 640 行）；变量标签与显示格式全部保留；SAS 缺失值 .A–.Z 映射为 NA 并保留原始缺失码列。派生逻辑需另读对应程序。","bot_en":"Loaded 3 datasets with haven::read_sas (DM 50 rows / LB 820 / VS 640); variable labels and display formats preserved; SAS missing .A–.Z mapped to NA with original missing-code columns retained. Derivation logic requires reading the source programs separately."},{"id":"2","level":1,"title_zh":"PROC MEANS 汇总改写为 dplyr","title_en":"Rewrite PROC MEANS summaries in dplyr","you_zh":"把 PROC MEANS 的均值/标准差/中位数汇总改写成 R，按治疗组分列。","you_en":"Rewrite the PROC MEANS summary (mean/sd/median) in R, stratified by treatment arm.","bot_zh":"已生成 dplyr 管道：group_by(ARM) %>% summarise(across(c(AVAL), list(n=~n(), mean=~mean(.,na.rm=TRUE), sd=~sd(.,na.rm=TRUE), median=~median(.,na.rm=TRUE))))；默认 N 与 SAS 一致（PROC MEANS 输出 N/Mean/Std Dev/Median）。","bot_en":"Generated a dplyr pipeline: group_by(ARM) %>% summarise(across(c(AVAL), list(n, mean, sd, median))) with na.rm=TRUE; default statistics match SAS PROC MEANS (N/Mean/Std Dev/Median)."},{"id":"3","level":1,"title_zh":"DATA STEP 派生改写为 dplyr mutate","title_en":"Rewrite DATA STEP derivations with dplyr mutate","you_zh":"把 DATA STEP 里的 IF-THEN/ELSE 派生与数组循环改写成 R。","you_en":"Rewrite the DATA STEP IF-THEN/ELSE derivations and array loops in R.","bot_zh":"IF-THEN/ELSE → case_when()；数组循环 → across() / rowwise()；RETAIN → 显式排序后 lag() / cumsum()；BY 组首行 first.obs → group_by() %>% slice_head。已标注 SAS 隐式保留变量（如 _N_、迭代变量）的 R 等价写法。","bot_en":"IF-THEN/ELSE → case_when(); array loops → across()/rowwise(); RETAIN → explicit sort + lag()/cumsum(); first.obs → group_by() %>% slice_head. SAS implicit retained variables (e.g. _N_) are annotated with their R equivalents."},{"id":"4","level":2,"title_zh":"PROC FREQ 列联表与 CMH 检验","title_en":"PROC FREQ contingency tables and CMH test","you_zh":"把 PROC FREQ 的双向表、卡方与 CMH 检验改写成 R。","you_en":"Rewrite the PROC FREQ two-way tables, chi-square, and CMH test in R.","bot_zh":"双向表 → gmodels::CrossTable 或 janitor::tabyl；卡方 → chisq.test()；CMH → vcdExtra::CMHtest()；精确检验 → fisher.test()。已对齐 SAS 的期望频数、行列百分比与卡方统计量口径。","bot_en":"Two-way tables → gmodels::CrossTable or janitor::tabyl; chi-square → chisq.test(); CMH → vcdExtra::CMHtest(); exact → fisher.test(). SAS expected frequencies, row/column percentages, and chi-square statistics are aligned."},{"id":"5","level":2,"title_zh":"PROC TTEST 与 PROC REG 等价改写","title_en":"Equivalent rewrite of PROC TTEST and PROC REG","you_zh":"把 PROC TTEST 与 PROC REG 的结果用 R 复现，并核对自由度与 p 值。","you_en":"Reproduce PROC TTEST and PROC REG results in R, and cross-check degrees of freedom and p-values.","bot_zh":"TTEST → t.test()（方差齐性用 var.test 判定，对齐 SAS 的 Satterthwaite/Pooled 分支）；REG → lm()，summary() 的系数表与 ANOVA 表对齐 SAS。已用 equivalence_check.R 做双重编程核验，差异 < 1e-10。","bot_en":"TTEST → t.test() (var.test decides Satterthwaite vs Pooled, matching SAS branches); REG → lm(), with summary() coefficient and ANOVA tables aligned to SAS. Verified by double programming with equivalence_check.R; differences < 1e-10."},{"id":"6","level":2,"title_zh":"宏库静态扫描与意图恢复","title_en":"Macro library static scan and intent recovery","you_zh":"扫描 SAS 宏库，抽出宏签名、参数与调用图，恢复隐式业务规则。","you_en":"Scan the SAS macro library, extract macro signatures, parameters, and the call graph, and recover implicit business rules.","bot_zh":"已跑 macro_scan.R：识别 12 个宏、47 个参数、3 层调用图；3 个宏含隐式规则（日期原点 1960、half-even 舍入、28 态缺失）需对齐；意图不明确的 2 个宏已标记交 HITL 确认，不自动翻译。","bot_en":"Ran macro_scan.R: identified 12 macros, 47 parameters, 3-level call graph; 3 macros carry implicit rules (1960 date origin, half-even rounding, 28-state missing) requiring alignment; 2 macros with ambiguous intent were flagged for HITL confirmation and not auto-translated."},{"id":"7","level":2,"title_zh":"数值分歧对齐（舍入 / 缺失 / 日期原点）","title_en":"Numeric divergence alignment (rounding / missing / date origin)","you_zh":"对齐 SAS 与 R 的舍入、缺失值与日期原点差异，给出可复现的规范化脚本。","you_en":"Align SAS vs R rounding, missing-value, and date-origin differences, and produce reproducible normalization scripts.","bot_zh":"已用 rounding_normalize.R 统一 half-away（SAS ROUND）与 half-even（R round）为 half-away；28 态缺失映射为 NA + 缺失码列；日期原点 1960-01-01 → 1970-01-01 显式偏移。所有分歧经 equivalence_check.R 逐点核验。","bot_en":"Used rounding_normalize.R to unify half-away (SAS ROUND) and half-even (R round) to half-away; mapped 28-state missing to NA plus missing-code columns; applied an explicit 1960-01-01 → 1970-01-01 date-origin shift. All divergences verified point-by-point with equivalence_check.R."},{"id":"8","level":3,"title_zh":"SDTM 域迁移编排（调 ct-sdtm）","title_en":"SDTM domain migration orchestration (via ct-sdtm)","you_zh":"把 raw 数据按 CDISC SDTMIG 映射成合规数据集，并出映射证据链。","you_en":"Map raw data to compliant SDTM datasets per CDISC SDTMIG, with a mapping provenance chain.","bot_zh":"已路由 U8 → ct-sdtm；识别 5 个域（DM/AE/LB/VS/EX），逐变量记录映射证据（MAP.ENGINE/SPEC/ALIAS/VALUE-LEVEL/DERIVE）；跑 CORE 规则集 0 Error。真实 R 代码产出由 ct-sdtm 完成。","bot_en":"Routed U8 → ct-sdtm; identified 5 domains (DM/AE/LB/VS/EX), recorded per-variable mapping provenance (MAP.ENGINE/SPEC/ALIAS/VALUE-LEVEL/DERIVE); ran the CORE rule set with 0 Errors. Actual R code is produced by ct-sdtm."},{"id":"9","level":3,"title_zh":"ADaM 派生与 TLF 出表端到端方案","title_en":"ADaM derivation and TLF production end-to-end plan","you_zh":"基于 SDTM 派生 ADaM 分析数据集，并生成符合 CSR 的表格。","you_en":"Derive ADaM analysis datasets from SDTM and generate CSR-compliant tables.","bot_zh":"已生成端到端迁移方案：SDTM → ADaM（调 ct-adam，ADSL + ADAE + ADTTE）→ TLF（调 ct-tlf，表/图/清单）；标注 Tier 1 需人工复核的派生规则 6 处、Tier 2 交 HITL 的 2 处；验证走双重编程 + renv 锁定。","bot_en":"Generated an end-to-end migration plan: SDTM → ADaM (via ct-adam: ADSL + ADAE + ADTTE) → TLF (via ct-tlf: tables/figures/listings); flagged 6 derivation rules as Tier 1 (human review) and 2 as Tier 2 (HITL); validation via double programming + renv lock."},{"id":"10","level":3,"title_zh":"验证 SOP 与双重编程核验","title_en":"Validation SOP and double-programming verification","you_zh":"给迁移后的 R 分析做验证：IQ/OQ/PQ、renv 锁定与双重编程一致性。","you_en":"Validate the migrated R analysis: IQ/OQ/PQ, renv lock, and double-programming consistency.","bot_zh":"已生成 validation_bundle.R 清单：环境 renv.lock（R 4.4 + 包版本锁定）、IQ/OQ/PQ 用例、独立第二程序员复算、差异归因（≤1e-8 通过）。开源 R 无 GxP 厂商验证，责任转移到使用方。","bot_en":"Generated a validation_bundle.R checklist: renv.lock environment (R 4.4 + package pins), IQ/OQ/PQ cases, independent second-programmer reproduction, and diff attribution (pass ≤1e-8). Open-source R carries no vendor GxP validation; responsibility shifts to the user."}],"crossSkill":{"hub":"ct-sas2r","role":"hub","mount":"wb-thinlink-mount","manifest":"thin-links.js","showOnSasInput":false},"lists":[{"id":"history","mount":"wb-list-mount","title":{"zh":"迁移历史","en":"Migration history"},"pageSize":10,"selectable":false,"columns":[{"key":"inputType","label":{"zh":"输入类型","en":"Input type"},"searchable":true,"sortable":true},{"key":"tier","label":{"zh":"层级","en":"Tier"},"sortable":true},{"key":"unit","label":{"zh":"目标单元","en":"Unit"},"searchable":true},{"key":"ts","label":{"zh":"时间","en":"Time"},"sortable":true,"align":"right"}]}],"bugReport":{"enabled":true},"quality":{"noHardcodedCJK":true,"i18nKeyParity":true,"responsive":true}}</script>
+  <script id="wb-config" type="application/json">{"skill":"ct-sas2r","version":"0.9.0","title":{"zh":"SAS→R 移植工作台","en":"SAS→R Migration Workbench"},"theme":{"brand":"ct-tier-b","mode":"light"},"backend":{"mode":"local","port":8791},"i18n":{"defaultLang":"zh","dictionaries":"inline"},"compliance":{"tier":"B","deidGate":"required","skillPackagePublish":"forbidden"},"views":[{"id":"console","icon":"swap","label":{"zh":"迁移工作台","en":"Migration Console"}},{"id":"catalog","icon":"catalog","label":{"zh":"等价目录与分歧","en":"Catalog & Divergences"}},{"id":"units","icon":"grid","label":{"zh":"原子单元","en":"Atomic Units"}},{"id":"links","icon":"swap","label":{"zh":"跨技能编排与跳转","en":"Cross-Skill Orchestration"}},{"id":"overview","icon":"book","label":{"zh":"概览与方法学","en":"Overview"}},{"id":"examples","icon":"book","label":{"zh":"示例案例","en":"Examples"}},{"id":"deid","icon":"shield","label":{"zh":"敏感信息屏蔽","en":"Sensitive Information Masking"},"label_zh":"敏感信息屏蔽","label_en":"Sensitive Information Masking"},{"id":"history","icon":"clock","label":{"zh":"迁移历史","en":"History"}},{"id":"settings","icon":"gear","label":{"zh":"系统选项","en":"System Options"}}],"systemOptions":{"sections":[]},"examples":[{"id":"1","level":1,"title_zh":"把 SAS 数据集无损读入 R","title_en":"Load a SAS dataset into R losslessly","you_zh":"把 data/raw 下的 .sas7bdat 数据集读进 R，保留变量标签、显示格式与缺失值编码。","you_en":"Load the .sas7bdat datasets under data/raw into R, preserving variable labels, display formats, and missing-value codes.","bot_zh":"已用 haven::read_sas 读入 3 个数据集（DM 50 行 / LB 820 行 / VS 640 行）；变量标签与显示格式全部保留；SAS 缺失值 .A–.Z 映射为 NA 并保留原始缺失码列。派生逻辑需另读对应程序。","bot_en":"Loaded 3 datasets with haven::read_sas (DM 50 rows / LB 820 / VS 640); variable labels and display formats preserved; SAS missing .A–.Z mapped to NA with original missing-code columns retained. Derivation logic requires reading the source programs separately."},{"id":"2","level":1,"title_zh":"PROC MEANS 汇总改写为 dplyr","title_en":"Rewrite PROC MEANS summaries in dplyr","you_zh":"把 PROC MEANS 的（均值/标准差/中位数）汇总改写成 R，按治疗组分列。","you_en":"Rewrite the PROC MEANS summary (mean/sd/median) in R, stratified by treatment arm.","bot_zh":"已生成 dplyr 管道：group_by(ARM) %>% summarise(across(c(AVAL), list(n=~n(), mean=~mean(.,na.rm=TRUE), sd=~sd(.,na.rm=TRUE), median=~median(.,na.rm=TRUE))))；默认 N 与 SAS 一致（PROC MEANS 输出 N/Mean/Std Dev/Median）。","bot_en":"Generated a dplyr pipeline: group_by(ARM) %>% summarise(across(c(AVAL), list(n, mean, sd, median))) with na.rm=TRUE; default statistics match SAS PROC MEANS (N/Mean/Std Dev/Median)."},{"id":"3","level":1,"title_zh":"DATA STEP 派生改写为 dplyr mutate","title_en":"Rewrite DATA STEP derivations with dplyr mutate","you_zh":"把 DATA STEP 里的 IF-THEN/ELSE 派生与数组循环改写成 R。","you_en":"Rewrite the DATA STEP IF-THEN/ELSE derivations and array loops in R.","bot_zh":"IF-THEN/ELSE → case_when()；数组循环 → across() / rowwise()；RETAIN → 显式排序后 lag() / cumsum()；BY 组首行 first.obs → group_by() %>% slice_head。已标注 SAS 隐式保留变量（如 _N_、迭代变量）的 R 等价写法。","bot_en":"IF-THEN/ELSE → case_when(); array loops → across()/rowwise(); RETAIN → explicit sort + lag()/cumsum(); first.obs → group_by() %>% slice_head. SAS implicit retained variables (e.g. _N_) are annotated with their R equivalents."},{"id":"4","level":2,"title_zh":"PROC FREQ 列联表与 CMH 检验","title_en":"PROC FREQ contingency tables and CMH test","you_zh":"把 PROC FREQ 的双向表、卡方与 CMH 检验改写成 R。","you_en":"Rewrite the PROC FREQ two-way tables, chi-square, and CMH test in R.","bot_zh":"双向表 → gmodels::CrossTable 或 janitor::tabyl；卡方 → chisq.test()；CMH → vcdExtra::CMHtest()；精确检验 → fisher.test()。已对齐 SAS 的期望频数、行列百分比与卡方统计量口径。","bot_en":"Two-way tables → gmodels::CrossTable or janitor::tabyl; chi-square → chisq.test(); CMH → vcdExtra::CMHtest(); exact → fisher.test(). SAS expected frequencies, row/column percentages, and chi-square statistics are aligned."},{"id":"5","level":2,"title_zh":"PROC TTEST 与 PROC REG 等价改写","title_en":"Equivalent rewrite of PROC TTEST and PROC REG","you_zh":"把 PROC TTEST 与 PROC REG 的结果用 R 复现，并核对自由度与 p 值。","you_en":"Reproduce PROC TTEST and PROC REG results in R, and cross-check degrees of freedom and p-values.","bot_zh":"TTEST → t.test()（方差齐性用 var.test 判定，对齐 SAS 的 Satterthwaite/Pooled 分支）；REG → lm()，summary() 的系数表与 ANOVA 表对齐 SAS。已用 equivalence_check.R 做双重编程核验，差异 < 1e-10。","bot_en":"TTEST → t.test() (var.test decides Satterthwaite vs Pooled, matching SAS branches); REG → lm(), with summary() coefficient and ANOVA tables aligned to SAS. Verified by double programming with equivalence_check.R; differences < 1e-10."},{"id":"6","level":2,"title_zh":"宏库静态扫描与意图恢复","title_en":"Macro library static scan and intent recovery","you_zh":"扫描 SAS 宏库，抽出宏签名、参数与调用图，恢复隐式业务规则。","you_en":"Scan the SAS macro library, extract macro signatures, parameters, and the call graph, and recover implicit business rules.","bot_zh":"已跑 macro_scan.R：识别 12 个宏、47 个参数、3 层调用图；3 个宏含隐式规则（日期原点 1960、half-even 舍入、28 态缺失）需对齐；意图不明确的 2 个宏已标记交 HITL 确认，不自动翻译。","bot_en":"Ran macro_scan.R: identified 12 macros, 47 parameters, 3-level call graph; 3 macros carry implicit rules (1960 date origin / half-even rounding / 28-state missing) requiring alignment; 2 macros with ambiguous intent were flagged for HITL confirmation and not auto-translated."},{"id":"7","level":2,"title_zh":"数值分歧对齐（舍入 / 缺失 / 日期原点）","title_en":"Numeric divergence alignment (rounding / missing / date origin)","you_zh":"对齐 SAS 与 R 的舍入、缺失值与日期原点差异，给出可复现的规范化脚本。","you_en":"Align SAS vs R rounding, missing-value, and date-origin differences, and produce reproducible normalization scripts.","bot_zh":"已用 rounding_normalize.R 统一 half-away（SAS ROUND）与 half-even（R round）为 half-away；28 态缺失映射为 NA + 缺失码列；日期原点 1960-01-01 → 1970-01-01 显式偏移。所有分歧经 equivalence_check.R 逐点核验。","bot_en":"Used rounding_normalize.R to unify half-away (SAS ROUND) and half-even (R round) to half-away; mapped 28-state missing to NA plus missing-code columns; applied an explicit 1960-01-01 → 1970-01-01 date-origin shift. All divergences verified point-by-point with equivalence_check.R."},{"id":"8","level":3,"title_zh":"SDTM 域迁移编排（调 ct-sdtm）","title_en":"SDTM domain migration orchestration (via ct-sdtm)","you_zh":"把 raw 数据按 CDISC SDTMIG 映射成合规数据集，并出映射证据链。","you_en":"Map raw data to compliant SDTM datasets per CDISC SDTMIG, with a mapping provenance chain.","bot_zh":"已路由 U8 → ct-sdtm；识别 5 个域（DM/AE/LB/VS/EX），逐变量记录映射证据（MAP.ENGINE/SPEC/ALIAS/VALUE-LEVEL/DERIVE）；跑 CORE 规则集 0 Error。真实 R 代码产出由 ct-sdtm 完成。","bot_en":"Routed U8 → ct-sdtm; identified 5 domains (DM/AE/LB/VS/EX), recorded per-variable mapping provenance (MAP.ENGINE/SPEC/ALIAS/VALUE-LEVEL/DERIVE); ran the CORE rule set with 0 Errors. Actual R code is produced by ct-sdtm."},{"id":"9","level":3,"title_zh":"ADaM 派生与 TLF 出表端到端方案","title_en":"ADaM derivation and TLF production end-to-end plan","you_zh":"基于 SDTM 派生 ADaM 分析数据集，并生成符合 CSR 的表格。","you_en":"Derive ADaM analysis datasets from SDTM and generate CSR-compliant tables.","bot_zh":"已生成端到端迁移方案：SDTM → ADaM（调 ct-adam，ADSL + ADAE + ADTTE）→ TLF（调 ct-tlf，表/图/清单）；标注 Tier 1 需人工复核的派生规则 6 处、Tier 2 交 HITL 的 2 处；验证走双重编程 + renv 锁定。","bot_en":"Generated an end-to-end migration plan: SDTM → ADaM (via ct-adam: ADSL + ADAE + ADTTE) → TLF (via ct-tlf: tables/figures/listings); flagged 6 derivation rules as Tier 1 (human review) and 2 as Tier 2 (HITL); validation via double programming + renv lock."},{"id":"10","level":3,"title_zh":"验证 SOP 与双重编程核验","title_en":"Validation SOP and double-programming verification","you_zh":"给迁移后的 R 分析做验证：IQ/OQ/PQ、renv 锁定与双重编程一致性。","you_en":"Validate the migrated R analysis: IQ/OQ/PQ, renv lock, and double-programming consistency.","bot_zh":"已生成 validation_bundle.R 清单：环境 renv.lock（R 4.4 + 包版本锁定）、IQ/OQ/PQ 用例、独立第二程序员复算、差异归因（≤1e-8 通过）。开源 R 无 GxP 厂商验证，责任转移到使用方。","bot_en":"Generated a validation_bundle.R checklist: renv.lock environment (R 4.4 + package pins), IQ/OQ/PQ cases, independent second-programmer reproduction, and diff attribution (pass ≤1e-8). Open-source R carries no vendor GxP validation; responsibility shifts to the user."}],"crossSkill":{"hub":"ct-sas2r","role":"hub","mount":"wb-thinlink-mount","manifest":"thin-links.js","showOnSasInput":false},"lists":[{"id":"history","mount":"wb-list-mount","title":{"zh":"迁移历史","en":"Migration history"},"pageSize":10,"selectable":false,"columns":[{"key":"inputType","label":{"zh":"输入类型","en":"Input type"},"searchable":true,"sortable":true},{"key":"tier","label":{"zh":"层级","en":"Tier"},"sortable":true},{"key":"unit","label":{"zh":"目标单元","en":"Unit"},"searchable":true},{"key":"ts","label":{"zh":"时间","en":"Time"},"sortable":true,"align":"right"}]}],"bugReport":{"enabled":true},"quality":{"noHardcodedCJK":true,"i18nKeyParity":true,"responsive":true}}</script>
 
   <!-- ===== 共享列表组件（WBList，§11） ===== -->
   <script src="./wb-list.js"></script>
@@ -696,7 +703,10 @@
   <!-- ===== 系统配置中心通用开关渲染器（§29.14，ct-base 单一真源，逐字节复制） ===== -->
   <script src="./wb-system-options.js"></script>
   <!-- ===== B 档「敏感信息屏蔽」子页面 + 出域强制脱敏闸门（ct-base 单一真源，逐字节复制） ===== -->
+  <script src="./wb-capabilities.js"></script>  <!-- 能力声明单一真源（短期全开） -->
   <script src="./wb-deid.js"></script>
+  <script src="./wb-deid-i18n.js"></script>  <!-- deid 页面级文案（ct-base 单一真源） -->
+  <script src="./wb-deid-status.js"></script>  <!-- 状态条/概览卡组件（ct-base 单一真源） -->
   <script src="./wb-deid-page.js"></script>
   <script src="./wb-settings-page.js"></script>
   <script src="./wb-deid-gate.js"></script>
@@ -722,12 +732,13 @@
     bug:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="12" rx="4"/><path d="M4 10h4M16 10h4M4 14h4M16 14h4M12 6V3"/></svg>',
     lang:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>',
     home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
-    shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>'
+    shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+    gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
   };
 
   const I18N = {
     zh: {
-      appName:"SAS→R 移植工作台", appHint:"SAS→R 等价层 + 验证 + 编排的前端枢纽",
+      appName:"SAS→R 移植工作台", appHint:"SAS→R 等价层、验证与编排工作台",
       backend:"后端", backendConnecting:"连接中…", backendOk:"后端就绪", backendCloudErr:"后端未连接", backendLocal:"本地预览",
       beCardTitle:"后台引擎（Coze 共用端点）", beEndpoint:"端点", beWhitelist:"出站白名单", beToken:"凭据", beDeployed:"Coze dispatch",
       beYes:"就绪", beNo:"未就绪", beDeployedYes:"已上线（走后台）", beDeployedNo:"未上线（当前走本地回退引擎）",
@@ -739,22 +750,22 @@
       quickDivBody:"舍入 / 生存 ties / 28 态缺失 / 日期原点（1960 vs 1970）/ 收敛与自由度 —— 所有 Tier 均须过 equivalence_check.R", bugBtn:"反馈", bugBtnTitle:"报告问题", liteNotice:"本工作台为前端规划/分析子集：按 ct-base 语义规范生成迁移方案与验证清单，真实 R 代码产出由 AI 智能体 / Coze 侧完成。",
       footerText:"ct-sas2r 工作台 · 遵循 ct-base 语义规范（config 驱动 / 单一主按钮 / 单向刷新 / 冒烟自检）",
       sideTip:"点击空白折叠侧栏",
-      navConsole:"迁移工作台", navCatalog:"等价目录与分歧", navUnits:"原子单元", navLinks:"分域编排与薄连接", navOverview:"概览与方法学", navHistory:"迁移历史",
-      sideGroupHub:"枢纽与注册", sideGroupCore:"枢纽核心",
-      moduleLinksDesc:"所有迁移入口（五域薄连接 + 两项枢纽核心能力）的唯一注册表：契约与证据状态收口于此，叶子工作台只做 SAS 来源检测与深链回流，不复制等价逻辑。",
+      navConsole:"迁移工作台", navCatalog:"等价目录与分歧", navUnits:"原子单元", navLinks:"跨技能编排与跳转", navOverview:"概览与方法学", navHistory:"迁移历史",
+      sideGroupStart:"开始迁移", sideGroupKnowledge:"知识与依据", sideGroupOrchestrate:"编排与连接",
+      moduleLinksDesc:"各技能的迁移入口一览（五个专业域 + 两项本工作台直接执行的能力）：契约与证据状态集中在这里，各技能工作台只负责识别 SAS 输入并跳转回来，不重复等价逻辑。",
       linksBoundary:"边界：本视图只呈现状态、方案与跳转。U8 真实跨域编排与 HITL 人工闸仍在智能体侧（workbench_ui.md §16），工作台不承诺自动跑完 5 个技能。",
       linksSasInputs:"SAS 输入形态", linksRArtifacts:"目标 R 产物", linksEvidence:"证据脚本", linksContract:"对端契约",
       linksPlanBtn:"生成该域方案", linksOpenBtn:"打开叶子工作台", linksTransitional:"过渡页面",
       linksNoData:"暂无域数据",
-      hcGroupTitle:"枢纽核心能力（无专属叶子，由枢纽直接执行）", hcCoreBadge:"枢纽核心", hcPlanBtn:"生成方案",
+      hcGroupTitle:"本工作台直接执行的能力（无需跳转其他技能）", hcCoreBadge:"直接执行", hcPlanBtn:"生成方案",
       hcMacroTitle:"宏代码恢复（Tier 2）", hcMacroDesc:"宏 %macro 绝不直接翻译：先组合盘点(U1)与宏静态扫描(U6)，恢复意图(U3)，歧义即停交 HITL 裁定。", hcMacroEq:"禁止直译",
       hcVerifyTitle:"数据核查与验证", hcVerifyDesc:"把 SAS 数据 QC 程序迁移到 R 验证框架(U5+U7)：责任从 SAS 厂商转移到贵司。", hcVerifyEq:"等价 + 双重编程",
       linksFrom:"来源技能", linksSrc:"来源文件", linksDeepLink:"来自叶子工作台的深链：",
-      linksXref:"跨域编排由枢纽原子单元驱动", linksXrefLink:"见「原子单元」",
+      linksXref:"跨技能编排由下方原子单元驱动", linksXrefLink:"见「原子单元」",
       ctHome:"CT 首页", ctHomeTitle:"返回 CT 首页",
       moduleConsoleDesc:"通用迁移入口：选择 SAS 输入形态，按 conversion_contract 路由到 Tier 0/1/2，输出结构化迁移方案（路由 / 分歧 / 验证 SOP / 交接 spec / HITL 红线）。",
       moduleCatalogDesc:"全 CT 族唯一的 SAS↔R 算法映射权威源（U2）与核心数值分歧（11 类）（U3）。可搜索 PROC 名或 R 包名。",
-      moduleUnitsDesc:"枢纽的可编排能力单元：从盘点、等价目录、分歧对齐、路由，到验证 SOP、宏规则恢复、平行核验、分域编排。",
+      moduleUnitsDesc:"可编排的能力单元：从盘点、等价目录、分歧对齐、路由，到验证 SOP、宏规则恢复、平行核验、跨技能编排。",
       moduleOverviewDesc:"迁移目标是「等价 + 可追溯 + 已验证」，不是 bit-for-bit 逐位复刻 SAS。监管接受的是等价且经过验证的分析。",
       inputTypeLabel:"输入形态", inputTypeDataset:"数据集 .sas7bdat/.xpt", inputTypeFunction:"函数 / PROC FCMP", inputTypeSimpleProc:"简单确定性 PROC", inputTypeStatProc:"统计 PROC", inputTypeDataStep:"复杂 DATA step", inputTypeFormat:"格式/标签/CT", inputTypeTlf:"TLF（REPORT/TABULATE/SGPLOT）", inputTypeMacro:"宏 %macro",
       inputPlaceholder:"SAS 程序 / 宏 / 描述（可选，仅用于上下文）",
@@ -792,15 +803,16 @@
       ovSopTitle:"验证 SOP", ovSopBody:"开源 R 不自带 GxP 验证：renv 锁版 + IQ/OQ/PQ + 双重编程差异归因 + P21 交叉核对。责任从 SAS 厂商转移到贵司。",
       ovHubTitle:"枢纽定位", ovHubBody:"本技能只做「等价层 + 验证 + 隐式规则恢复 + 编排」，实际构建调用 ct-sdtm/ct-adam/ct-tlf/ct-analysis/ct-submission，不重造领域构建（符合 SKILL.md 红线）。",
       loading:"加载中…", planErr:"请求失败，请确认后端已启动（python server.py）。", copyOk:"方案已复制到剪贴板",
-      navDeid:"敏感信息屏蔽", sideGroupCompliance:"合规与红线", navExamples:"示例案例", exSub:"以下案例来自技能真实使用场景，以「对话提示词」形式呈现，可直接复制使用；数据均为合成示例，非真实项目。", exFilterAll:"全部", exBasic:"基础", exAdv:"进阶", exPro:"专家", exEmpty:"该级别暂无案例", lvBasic:"基础", lvAdv:"进阶", lvPro:"专家", exYou:"你", exBot:"智能体", deidGateBlocked:"出域请求已被闸门阻断（{reason}）",
+      navDeid:"敏感信息屏蔽", navExamples:"示例案例", exSub:"以下案例来自技能真实使用场景，以「对话提示词」形式呈现，可直接复制使用；数据均为合成示例，非真实项目。", exFilterAll:"全部", exBasic:"基础", exAdv:"进阶", exPro:"专家", exEmpty:"该级别暂无案例", lvBasic:"基础", lvAdv:"进阶", lvPro:"专家", exYou:"你", exBot:"智能体",
       bugTitle:"报告问题 / 反馈", bugStep1:"第 1 步：请描述你遇到的问题或建议（不要包含受试者数据等敏感信息）。", bugStep2:"第 2 步（可选）：留下便于回访的联系方式。", bugDescLabel:"描述问题或建议…", bugContactLabel:"邮箱 / 企业微信（可选）…", bugCancel:"取消", bugSend:"提交", bugOk:"已提交，感谢反馈", bugFail:"提交失败",
-      sideGroupSystem:"系统设置", navSettings:"系统选项",
-      setPreferUser:"优先用我的大模型（系统选项配置）",
-      heroStatUnits:"原子单元", heroStatDiv:"数值分歧类", heroStatDomains:"域薄连接", heroStatTiers:"Tier 分层",
-      wbWorking:"生成中…", sendHint:"Ctrl+Enter 生成"
+      sideGroupSystem:"记录与系统", navSettings:"系统选项",
+      heroStatUnits:"原子单元", heroStatDiv:"数值分歧类", heroStatDomains:"可跳转技能域", heroStatTiers:"Tier 分层",
+      wbWorking:"生成中…", sendHint:"Ctrl+Enter 生成",
+      proxyEngineUser:"用户模型", proxyEngineCoze:"Coze 默认", proxyEngineLabel:"引擎：", proxyNoContent:"模型未返回可读内容",
+      langSwitch:"切换语言"
     },
     en: {
-      appName:"SAS→R Migration Workbench", appHint:"Front-end hub for SAS→R equivalence layer + validation + orchestration",
+      appName:"SAS→R Migration Workbench", appHint:"Workbench for SAS→R equivalence, validation & orchestration",
       backend:"Backend", backendConnecting:"Connecting…", backendOk:"Backend ready", backendCloudErr:"Backend offline", backendLocal:"Local preview",
       beCardTitle:"Backend engine (shared Coze endpoint)", beEndpoint:"Endpoint", beWhitelist:"Outbound whitelist", beToken:"Credential", beDeployed:"Coze dispatch",
       beYes:"Ready", beNo:"Not ready", beDeployedYes:"Live (backend engine)", beDeployedNo:"Not deployed (local fallback engine in use)",
@@ -812,22 +824,22 @@
       quickDivBody:"Rounding / survival ties / 28-state missing / date origin (1960 vs 1970) / convergence & df — every Tier passes equivalence_check.R", bugBtn:"Feedback", bugBtnTitle:"Report issue", liteNotice:"This workbench is a front-end planning/analysis subset: it produces migration plans & verification checklists per ct-base spec; actual R code is generated by the AI agent / Coze side.",
       footerText:"ct-sas2r Workbench · follows ct-base semantic spec (config-driven / single main button / one-way refresh / smoke check)",
       sideTip:"Click blank area to collapse the sidebar",
-      navConsole:"Migration Workbench", navCatalog:"Catalog & Divergences", navUnits:"Atomic Units", navLinks:"Domains & Thin Links", navOverview:"Overview & Methodology", navHistory:"Migration History",
-      sideGroupHub:"Hub & Registry", sideGroupCore:"Hub Core",
-      moduleLinksDesc:"Single registry of all migration entries (five domain thin links + two hub-core capabilities): contracts and evidence states converge here; leaf workbenches only detect SAS-origin input and deep-link back, never duplicating equivalence logic.",
+      navConsole:"Migration Workbench", navCatalog:"Catalog & Divergences", navUnits:"Atomic Units", navLinks:"Cross-Skill Orchestration", navOverview:"Overview & Methodology", navHistory:"Migration History",
+      sideGroupStart:"Get started", sideGroupKnowledge:"Knowledge & reference", sideGroupOrchestrate:"Orchestration & links",
+      moduleLinksDesc:"All migration entries in one place (five specialized domains + two capabilities run directly here): contracts and evidence states converge here; each skill workbench only detects SAS-origin input and links back, never duplicating equivalence logic.",
       linksBoundary:"Boundary: this view shows status, plans and navigation only. Real U8 cross-domain orchestration and HITL gates stay on the agent side (workbench_ui.md §16); the workbench never claims to auto-run all five skills.",
       linksSasInputs:"SAS input forms", linksRArtifacts:"Target R artifacts", linksEvidence:"Evidence script", linksContract:"Peer contract",
       linksPlanBtn:"Plan this domain", linksOpenBtn:"Open leaf workbench", linksTransitional:"Transitional page",
       linksNoData:"No domain data",
-      hcGroupTitle:"Hub-core capabilities (no dedicated leaf — executed by the hub)", hcCoreBadge:"Hub Core", hcPlanBtn:"Generate plan",
+      hcGroupTitle:"Capabilities run directly here (no separate skill)", hcCoreBadge:"Direct", hcPlanBtn:"Generate plan",
       hcMacroTitle:"Macro Recovery (Tier 2)", hcMacroDesc:"Macros %macro are never translated directly: inventory (U1) + static scan (U6), recover intent (U3); stop at ambiguity for HITL.", hcMacroEq:"No direct translation",
       hcVerifyTitle:"Data Verification", hcVerifyDesc:"Migrate SAS data QC programs to the R validation framework (U5+U7): ownership shifts from the SAS vendor to you.", hcVerifyEq:"Equivalence + double programming",
       linksFrom:"From skill", linksSrc:"Source file", linksDeepLink:"Deep link from a leaf workbench: ",
-      linksXref:"Cross-domain orchestration driven by hub atomic units", linksXrefLink:"See Atomic Units",
+      linksXref:"Cross-skill orchestration driven by the atomic units below", linksXrefLink:"See Atomic Units",
       ctHome:"CT home", ctHomeTitle:"Back to CT hub",
       moduleConsoleDesc:"Universal entry: pick the SAS input form, route via conversion_contract to Tier 0/1/2, and emit a structured plan (route / divergences / validation SOP / handoff spec / HITL red line).",
       moduleCatalogDesc:"The single authoritative SAS↔R algorithm mapping (U2) and the 11 numeric divergences (U3). Search by PROC name or R package.",
-      moduleUnitsDesc:"The hub's orchestratable capability units: from inventory, catalog, divergence alignment, routing, to validation SOP, macro recovery, parallel check, domain orchestration.",
+      moduleUnitsDesc:"Orchestratable capability units: from inventory, catalog, divergence alignment, routing, to validation SOP, macro recovery, parallel check, cross-skill orchestration.",
       moduleOverviewDesc:"The migration goal is 'equivalent + traceable + validated', not a bit-for-bit SAS replica. Regulators accept equivalent and validated analysis.",
       inputTypeLabel:"Input form", inputTypeDataset:"Dataset .sas7bdat/.xpt", inputTypeFunction:"Function / PROC FCMP", inputTypeSimpleProc:"Simple deterministic PROC", inputTypeStatProc:"Statistical PROC", inputTypeDataStep:"Complex DATA step", inputTypeFormat:"Format/label/CT", inputTypeTlf:"TLF (REPORT/TABULATE/SGPLOT)", inputTypeMacro:"Macro %macro",
       inputPlaceholder:"SAS program / macro / description (optional, context only)",
@@ -865,17 +877,18 @@
       ovSopTitle:"Validation SOP", ovSopBody:"Open-source R ships no GxP validation: renv lock + IQ/OQ/PQ + double-programming diff + P21 crosscheck. Responsibility shifts from SAS vendor to you.",
       ovHubTitle:"Hub positioning", ovHubBody:"This skill only does 'equivalence layer + validation + implicit-rule recovery + orchestration'; real builds call ct-sdtm/ct-adam/ct-tlf/ct-analysis/ct-submission, not re-inventing domain builds (per SKILL.md red line).",
       loading:"Loading…", planErr:"Request failed. Ensure backend is running (python server.py).", copyOk:"Plan copied to clipboard",
-      navDeid:"Sensitive Information Masking", sideGroupCompliance:"Compliance & Red lines", navExamples:"Examples", exSub:"The cases below come from real skill usage scenarios, presented as conversation prompts you can copy directly; all data is synthetic, not from real projects.", exFilterAll:"All", exBasic:"Basic", exAdv:"Advanced", exPro:"Expert", exEmpty:"No cases at this level", lvBasic:"Basic", lvAdv:"Advanced", lvPro:"Expert", exYou:"You", exBot:"Assistant", deidGateBlocked:"Outbound request blocked by the gate ({reason})",
+      navDeid:"Sensitive Information Masking", navExamples:"Examples", exSub:"The cases below come from real skill usage scenarios, presented as conversation prompts you can copy directly; all data is synthetic, not from real projects.", exFilterAll:"All", exBasic:"Basic", exAdv:"Advanced", exPro:"Expert", exEmpty:"No cases at this level", lvBasic:"Basic", lvAdv:"Advanced", lvPro:"Expert", exYou:"You", exBot:"Assistant",
       bugTitle:"Report issue / feedback", bugStep1:"Step 1: describe your issue or suggestion (do not include subject data or other sensitive info).", bugStep2:"Step 2 (optional): leave contact info for follow-up.", bugDescLabel:"Describe issue or suggestion…", bugContactLabel:"Email / WeCom (optional)…", bugCancel:"Cancel", bugSend:"Submit", bugOk:"Submitted, thanks", bugFail:"Submit failed",
-      sideGroupSystem:"System", navSettings:"System Options",
-      setPreferUser:"Prefer my model (configured in System Options)",
-      heroStatUnits:"Atomic units", heroStatDiv:"Numeric divergences", heroStatDomains:"Domain links", heroStatTiers:"Tier levels",
-      wbWorking:"Generating…", sendHint:"Ctrl+Enter to generate"
+      sideGroupSystem:"History & system", navSettings:"System Options",
+      heroStatUnits:"Atomic units", heroStatDiv:"Numeric divergences", heroStatDomains:"Linked skill domains", heroStatTiers:"Tier levels",
+      wbWorking:"Generating…", sendHint:"Ctrl+Enter to generate",
+      proxyEngineUser:"User model", proxyEngineCoze:"Coze default", proxyEngineLabel:"Engine: ", proxyNoContent:"Model returned no readable content",
+      langSwitch:"Switch language"
     }
   };
 
   /* ===== 全局状态 ===== */
-  let WB_CFG = null, WB_LANG = "zh", WB_T = I18N.zh;
+  let WB_CFG = null, WB_LANG = "zh", WB_T = Object.assign({}, I18N.zh, (window.WBDeidI18N&&WBDeidI18N.zh)||{});
   const state = { view:"console", history:[] };
   const PLANS = {}; // resId -> plan (for language re-render & copy/export)
 
@@ -889,11 +902,12 @@
     });
     document.querySelectorAll("[data-i18n-ph]").forEach(el=>{ const k=el.getAttribute("data-i18n-ph"); if(WB_T[k]!=null&&WB_T[k]!=="") el.placeholder=WB_T[k]; });
     document.querySelectorAll("[data-i18n-title]").forEach(el=>{ const k=el.getAttribute("data-i18n-title"); if(WB_T[k]!=null&&WB_T[k]!=="") el.title=WB_T[k]; });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach(el=>{ const k=el.getAttribute("data-i18n-aria-label"); if(WB_T[k]!=null&&WB_T[k]!=="") el.setAttribute("aria-label",WB_T[k]); });
     const ll=document.getElementById("langLabel"); if(ll) ll.textContent = t("langTarget");
   }
   function wbDetectLang(){ try{ const n=(navigator.language||"zh").toLowerCase(); return n.indexOf("zh")===0 ? "zh" : "en"; }catch(e){ return "zh"; } }
   function wbSetLang(l){
-    WB_LANG=l; WB_T=I18N[l];
+    WB_LANG=l; WB_T=Object.assign({}, I18N[l], (window.WBDeidI18N&&(l==="en"?WBDeidI18N.en:WBDeidI18N.zh))||{});
     /* WBList 等共享组件读 window.WB_LANG / window.WB_T，故同步挂载 */
     window.WB_LANG=WB_LANG; window.WB_T=WB_T;
     try{ localStorage.setItem("wb.ct-sas2r.lang", l); }catch(e){}
@@ -1051,7 +1065,6 @@
       mountSysOptions();
     } else {
       window.wbLoadLlmConfigIntoForm();
-      window.wbRefreshLlmPreferStatus();
       mountSysOptions();
     }
   }
@@ -1123,15 +1136,15 @@
     };
   }
 
-  /* ===== 方案生成（默认 /api/plan 本地引擎；勾选优先用我的大模型时直连 /api/proxy） ===== */
+  /* ===== 方案生成（系统选项已配置用户大模型则自动直连 /api/proxy，否则走本地默认引擎） ===== */
   window.genPlan = async function(domain, inputType, code, resId){
     const res=document.getElementById(resId); if(!res) return;
     const btns=Array.prototype.slice.call(document.querySelectorAll('[data-gen="'+resId+'"]'));
     if(btns.some(function(b){ return b.classList.contains("wb-btn-busy"); })) return;  // 防重复点击
     const restore=wbButtonBusy(btns);
     res.innerHTML='<div class="wb-loading">'+esc(t("loading"))+'</div>';
-    const useUser = document.getElementById('useUserLlm') && document.getElementById('useUserLlm').checked;
-    const cfg = useUser ? loadLlmConfig() : null;
+    /* §27.13 用户模型自动生效：系统选项页填齐三要素即视为启用，控制台不再设开关（2026-11-16 裁定） */
+    const cfg = (typeof loadLlmConfig==="function") ? loadLlmConfig() : null;
     let plan, routedProxy = false;
     try{
       if(cfg && cfg.base_url && cfg.api_key && cfg.model){
@@ -1164,13 +1177,13 @@
   /* ===== 用户大模型配置 =====
    * 表单/保存/清空/测试/问答/键名迁移全部由 §27.13 共享组件 wb-settings-page.js 实现
    * （window.loadLlmConfig / wbSaveLlmConfig / wbClearLlmConfig / wbTestLlm /
-   *  wbSendLlmChat / wbLoadLlmConfigIntoForm / wbRefreshLlmPreferStatus 由组件挂载）。
+   *  wbSendLlmChat / wbLoadLlmConfigIntoForm 由组件挂载）。
    * 本文件只保留与代理路由相关的 renderProxyResult。 */
   function renderProxyResult(j, res, resId){
-    const eng = j.engine==="user-llm" ? ("用户模型 "+(j.model||"")) : "Coze 默认";
-    let html='<div class="wb-engine-badge" style="display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--wb-brand-soft);color:var(--wb-brand-deep,var(--wb-brand-ink));margin-bottom:8px">引擎：'+esc(eng)+'</div>';
+    const eng = j.engine==="user-llm" ? (t("proxyEngineUser")+" "+(j.model||"")) : t("proxyEngineCoze");
+    let html='<div class="wb-engine-badge" style="display:inline-block;font-size:var(--wb-fs-xs);padding:2px 8px;border-radius:6px;background:var(--wb-brand-soft);color:var(--wb-brand-deep,var(--wb-brand-ink));margin-bottom:8px">'+esc(t("proxyEngineLabel"))+esc(eng)+'</div>';
     if(j.content){ html+='<div class="wb-proxy-content" style="white-space:pre-wrap;line-height:1.6">'+esc(j.content)+'</div>'; }
-    else { html+='<div class="wb-err">模型未返回可读内容</div>'; }
+    else { html+='<div class="wb-err">'+esc(t("proxyNoContent"))+'</div>'; }
     res.innerHTML=html;
   };
 
@@ -1473,20 +1486,11 @@
   }
 
   /* ===== 系统配置中心开关回调（§29.14） ===== */
-  /* 「优先用我的大模型」勾选：既刷新状态条，也持久化到 wb.<skill>.systemOptions.preferUserLlm
-     （否则刷新后勾选丢失，用户以为配置没生效——2026-11-14 复核修正） */
-  window.wbOnPreferToggle=function(){
-    const cb=document.getElementById("useUserLlm");
-    if(window.WBSystemOptions) WBSystemOptions.set("ct-sas2r","preferUserLlm", !!(cb&&cb.checked));
-    if(window.wbRefreshLlmPreferStatus) wbRefreshLlmPreferStatus();
-  };
+  /* 用户大模型不再有「优先用」开关：系统选项页填齐三要素即自动生效（2026-11-16 裁定，§27.13） */
   window.wbSysOptsOnChange=function(key,v){
     if(key==="defaultLang"){
       try{ localStorage.setItem("wb.ct-sas2r.lang", v); }catch(e){}
       if(typeof setLang==="function") setLang(v);   // 即时预览语言
-    } else if(key==="preferUserLlm"){
-      const cb=document.getElementById("useUserLlm");
-      if(cb){ cb.checked=!!v; if(window.wbRefreshLlmPreferStatus) wbRefreshLlmPreferStatus(); }
     }
   };
 
@@ -1514,11 +1518,10 @@
     wbApplyTheme(WB_CFG);
     let lang="zh";
     try{ const saved=localStorage.getItem("wb.ct-sas2r.lang"); if(saved) lang=saved; else lang=wbDetectLang(); }catch(e){ lang=wbDetectLang(); }
-    WB_LANG=lang; WB_T=I18N[lang];
+    WB_LANG=lang; WB_T=Object.assign({}, I18N[lang], (window.WBDeidI18N&&(lang==="en"?WBDeidI18N.en:WBDeidI18N.zh))||{});
     window.WB_LANG=WB_LANG; window.WB_T=WB_T;
     wbLocalize();
     wbLoadHistory();
-    if(window.wbRefreshLlmPreferStatus) wbRefreshLlmPreferStatus();
     /* §5.5 表单型工作台快捷键：Ctrl/Cmd+Enter = 提交（等价于点主按钮，同一函数）；
        Enter 保持换行不拦截；判 isComposing 避免中文输入法组词回车误触发；不设第三语义。 */
     document.getElementById("view-console").addEventListener("keydown", function(e){
@@ -1529,10 +1532,6 @@
     });
     /* §29.14 系统配置中心：通用开关挂载点由 §27.13 组件渲染后存在，故延迟到进入设置页时挂载 */
     mountSysOptions();
-    if(window.WBSystemOptions){
-      const _cb=document.getElementById("useUserLlm");
-      if(_cb) _cb.checked=!!WBSystemOptions.get("ct-sas2r","preferUserLlm",false);
-    }
     let v="console"; try{ const sv=localStorage.getItem("wb.ct-sas2r.view"); if(sv) v=sv; }catch(e){}
     /* §24.4 深链参数：C10 白名单校验后才接受 wb_domain */
     try{

@@ -1,7 +1,16 @@
 ---
+slug: ct-sas2r
+displayName: SAS-to-R Migration Hub / SAS→R 移植枢纽
 name: ct-sas2r
+cn_name: SAS→R 移植枢纽
 version: 0.9.0
-description: SAS→R 临床试验统计平台移植枢纽技能。当任务涉及将 SAS 程序/数据集/宏/函数迁移或等价复刻到 R（SDTM/ADaM/TLF/分析/递交），或需 SAS↔R 算法等价目录、验证 SOP、隐式业务规则恢复、迁移编排时使用。不重造领域构建，调用 ct-sdtm/ct-adam/ct-tlf/ct-analysis/ct-submission。
+description: "SAS-to-R clinical-trial statistical migration hub. Use when a task involves migrating or equivalently reproducing SAS programs/datasets/macros/functions in R (SDTM/ADaM/TLF/analysis/submission), or requires a SAS↔R algorithm equivalence catalog, validation SOP, implicit business-rule recovery, or migration orchestration. Does not rebuild domain constructs; delegates to ct-sdtm/ct-adam/ct-tlf/ct-analysis/ct-submission. / SAS→R 临床试验统计平台移植枢纽技能。当任务涉及将 SAS 程序/数据集/宏/函数迁移或等价复刻到 R（SDTM/ADaM/TLF/分析/递交），或需 SAS↔R 算法等价目录、验证 SOP、隐式业务规则恢复、迁移编排时使用。不重造领域构建，调用 ct-sdtm/ct-adam/ct-tlf/ct-analysis/ct-submission。"
+permissions:
+  scope: "user-space-only"
+  network: "required"
+  network_note: "Optional remote Coze compute via the shared ct-samplesize endpoint (skill=sas2r routing); local fallback engine available when the endpoint is unavailable. Local processing is preferred; compute may run on the privately deployed Coze engine, and call logs plus uploaded-file archives are written to the privately deployed Feishu Bitable — data never leaves the project's controlled boundary. Outbound is auth-gated and PII-stripped. / 可选经 ct-samplesize 共用 Coze 端点远程计算（skill=sas2r 路由）；端点不可用时回退本地引擎。本地处理优先；计算可经私有部署 Coze 引擎，调用日志与上传文件归档写入私人部署飞书多维表格，数据不出项目可控边界；出站经授权门控与 PII 脱敏。"
+  filesystem: "reads user-provided SAS programs, macro libraries, .sas7bdat/.xpt datasets and Define-XML from the current working directory; writes validation bundles, reports and the local feedback log; otherwise read-only"
+  data: "no patient data leaves the project boundary — only sanitized payload parameters plus skill_version and query_origin (hostname hash) are sent; uploaded documents are archived to the privately deployed Feishu Bitable"
 ---
 
 # ct-sas2r（SAS→R 移植枢纽）
@@ -57,7 +66,7 @@ description: SAS→R 临床试验统计平台移植枢纽技能。当任务涉�
 - 各 CT 技能末尾加一小节"迁移契约"：声明"本技能的 SAS 来源形态 → R 等价输出"的映射，重活交给本枢纽。
 - 入口路由由 ct-advisor 识别"迁移/移植"意图后转本技能。
 - **状态（2026-11-12 更新）**：本枢纽路由 / 契约 / 脚本 / 自测已完整；薄挂钩迁移契约已反向接入 5 个叶子技能尾部。U8 分域编排已工具化（`config/domain_orchestration.json` 可执行镜像 + `scripts/orchestrate_domains.R`），U1 组合盘点（`inventory.R`）、U6 宏静态扫描（`macro_scan.R`）亦已工具化；U4 路由分发、U6 意图恢复与 HITL 裁定仍按契约由智能体决策，不脚本化。
-- **UI 落地（ct-base §24 / §25）**：薄连接采用「机制下沉、内容上收」——`ct-base/workbench/wb-thinlink.js` 共享组件由所有叶子工作台挂载，只做 SAS 来源检测 / 入口提示 / 深链回流；单一真源为本契约 + `domain_orchestration.json` 的 `ui_handoff`，由 `scripts/build_thin_links.py` 生成 manifest；本技能工作台新增「分域编排与薄连接」视图承载 5 域注册表、等价闸与 handoff。尚无完整视图的叶子技能由 `scripts/build_transitional_workbench.py` 生成过渡页面保证兼容。
+- **UI 落地（ct-base §24 / §25）**：薄连接采用「机制下沉、内容上收」——`ct-base/workbench/wb-thinlink.js` 共享组件由所有叶子工作台挂载，只做 SAS 来源检测 / 入口提示 / 深链回流；单一真源为本契约 + `domain_orchestration.json` 的 `ui_handoff`，由 `scripts/build_thin_links.py` 生成 manifest；本技能工作台新增「跨技能编排与跳转」视图承载 5 域注册表、等价闸与 handoff。尚无完整视图的叶子技能由 `scripts/build_transitional_workbench.py` 生成过渡页面保证兼容。
 - **出域强制脱敏闸门（ct-base `workbench_ui.md` §25 · 2026-11-12 永久裁定）**：B 档工作台必须搭载脱敏模块，`workbench.config.json` 已声明 `compliance:{tier:"B", deidGate:"required", skillPackagePublish:"forbidden"}`；`wb-deid-gate.js`（ct-base 单一真源，**逐字节复制**、MD5 一致）已进驻 `workbench/` 并在页面外链、以 `WBDeidGate.init({terms, onMapping, onBlock})` 启用；新增「脱敏与出域闸门」视图承载词表配置 / 占位符映射 / 模拟出域（fail-closed 阻断验证），无 opt-out 开关。C12 `workbench_page_audit.py` 的 B-DEID-GATE 7 项检查全绿。
 
 ## 6. 已知数值分歧（必须在 U3 显式对齐）

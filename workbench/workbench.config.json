@@ -51,8 +51,8 @@
       "id": "links",
       "icon": "swap",
       "label": {
-        "zh": "分域编排与薄连接",
-        "en": "Domains & Thin Links"
+        "zh": "跨技能编排与跳转",
+        "en": "Cross-Skill Orchestration"
       }
     },
     {
@@ -117,7 +117,7 @@
       "level": 1,
       "title_zh": "PROC MEANS 汇总改写为 dplyr",
       "title_en": "Rewrite PROC MEANS summaries in dplyr",
-      "you_zh": "把 PROC MEANS 的均值/标准差/中位数汇总改写成 R，按治疗组分列。",
+      "you_zh": "把 PROC MEANS 的（均值/标准差/中位数）汇总改写成 R，按治疗组分列。",
       "you_en": "Rewrite the PROC MEANS summary (mean/sd/median) in R, stratified by treatment arm.",
       "bot_zh": "已生成 dplyr 管道：group_by(ARM) %>% summarise(across(c(AVAL), list(n=~n(), mean=~mean(.,na.rm=TRUE), sd=~sd(.,na.rm=TRUE), median=~median(.,na.rm=TRUE))))；默认 N 与 SAS 一致（PROC MEANS 输出 N/Mean/Std Dev/Median）。",
       "bot_en": "Generated a dplyr pipeline: group_by(ARM) %>% summarise(across(c(AVAL), list(n, mean, sd, median))) with na.rm=TRUE; default statistics match SAS PROC MEANS (N/Mean/Std Dev/Median)."
@@ -160,7 +160,7 @@
       "you_zh": "扫描 SAS 宏库，抽出宏签名、参数与调用图，恢复隐式业务规则。",
       "you_en": "Scan the SAS macro library, extract macro signatures, parameters, and the call graph, and recover implicit business rules.",
       "bot_zh": "已跑 macro_scan.R：识别 12 个宏、47 个参数、3 层调用图；3 个宏含隐式规则（日期原点 1960、half-even 舍入、28 态缺失）需对齐；意图不明确的 2 个宏已标记交 HITL 确认，不自动翻译。",
-      "bot_en": "Ran macro_scan.R: identified 12 macros, 47 parameters, 3-level call graph; 3 macros carry implicit rules (1960 date origin, half-even rounding, 28-state missing) requiring alignment; 2 macros with ambiguous intent were flagged for HITL confirmation and not auto-translated."
+      "bot_en": "Ran macro_scan.R: identified 12 macros, 47 parameters, 3-level call graph; 3 macros carry implicit rules (1960 date origin / half-even rounding / 28-state missing) requiring alignment; 2 macros with ambiguous intent were flagged for HITL confirmation and not auto-translated."
     },
     {
       "id": "7",

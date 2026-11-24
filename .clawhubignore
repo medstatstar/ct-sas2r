@@ -1,0 +1,2 @@
+# 注入脚本备份（与 .gitignore 对齐；*.ctbase_bak_* 不匹配 *.bak*，须单列）
+*.ctbase_bak_*

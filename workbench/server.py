@@ -100,6 +100,7 @@ STATIC_ALLOW = {
     "workbench.html", "icon.svg", "workbench.config.json",
     "tokens.css", "wb-list.css", "wb-thinlink.css",
     "wb-list.js", "wb-deid.js", "wb-deid-gate.js", "wb-deid-page.js",
+    "wb-capabilities.js", "wb-deid-i18n.js", "wb-deid-status.js",
     "wb-settings-page.js",
     "thin-links.js", "wb-thinlink.js",
     "wb-system-options.js",

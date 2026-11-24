@@ -1,0 +1,16 @@
+{
+  "generated_by": "ct-base/scripts/inject_references_shared.py",
+  "ct_base": "C:\\Users\\WintoneFileSrv\\.workbuddy\\skills\\ct-base",
+  "skill": "ct-sas2r",
+  "files": [
+    "xlsx_delivery.md"
+  ],
+  "backups": [],
+  "unchanged": [],
+  "skipped_exempt": [],
+  "skipped_not_referenced": [
+    "language_policy.md",
+    "report_template.md"
+  ],
+  "timestamp": "2026-11-15T16:14:17.015651"
+}
