@@ -1,6 +1,6 @@
 {
   "skill": "ct-sas2r",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "router": "ct-advisor",
   "orchestrates": [
     "ct-sdtm",
@@ -17,7 +17,8 @@
   },
   "required_r_packages": [
     "haven",
-    "xml2"
+    "xml2",
+    "sas2r"
   ],
   "optional_r_packages": [
     "metacore",
@@ -27,14 +28,29 @@
     "jsonlite"
   ],
   "ecosystem_r_packages": [
-    "mmrm", "survival", "emmeans", "admiral", "xportr", "tern",
-    "ggsurvfit", "renv", "riskmetric", "sdtm.oak", "rpact",
-    "metafor", "brms", "nlmixr2", "rxode2"
+    "mmrm",
+    "survival",
+    "emmeans",
+    "admiral",
+    "xportr",
+    "tern",
+    "ggsurvfit",
+    "renv",
+    "riskmetric",
+    "sdtm.oak",
+    "rpact",
+    "metafor",
+    "brms",
+    "nlmixr2",
+    "rxode2"
   ],
   "r_runtime": "C:\\Tools\\R-4.6.1\\bin\\x64\\Rscript.exe",
   "r_runtime_env": "CT_SAS2R_RSCRIPT",
   "r_runtime_candidates": [
     "C:\\Tools\\R-4.6.1\\bin\\x64\\Rscript.exe",
     "C:\\Tools\\R-4.5.1\\bin\\x64\\Rscript.exe"
-  ]
+  ],
+  "pinned_r_packages": {
+    "sas2r": "0.5.8"
+  }
 }

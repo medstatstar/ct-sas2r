@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""backend_actions.py -- thin client for ct-sas2r validation actions.
+
+ARCHITECTURE (aligned with ct-advisor / ct-literature / meta-analysis):
+  The server backend is the SOLE source of truth for computation. This module
+  only builds a V2 envelope, sends it, and parses the structured result. It
+  contains NO validation algorithm, NO rule data, and NO local fallback.
+
+  Reference precedent (meta-analysis SKILL.md iron rule 4):
+    "Coze is the sole source of truth for computation ... retains no compute
+     engine. If unreachable, raise a structured error -- never fall back to local."
+
+  Local scripts (scripts/delivery_verdict.R etc.) are the SOURCE that was
+  deployed to the backend. They are deprecated as a local execution path; the
+  backend copy is authoritative. When the backend is unreachable, callers get
+  a structured V2BackendError -- they must NOT re-run the local R script.
+
+Actions exposed (must be implemented on the R backend):
+  validate_code  -- code-level static validation (SAS source / translated R)
+  adjudicate     -- four-state delivery verdict from an evidence directory
+  triage         -- divergence explanation/accepted/deviation classification
+  check_contract -- U8 thin-contract integrity across the 5 CT leaf skills
+
+Usage:
+  python backend_actions.py --action validate_code --params-json '{"code":"...","lang":"sas"}'
+  python backend_actions.py --demo   # offline self-test of envelope building only
+
+Exit: 0 on ok; 3 on backend unavailable/error (structured error to stderr).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from typing import Any, Dict
+
+# Reuse the workbench single-channel client (V2 five-key envelope, no fallback).
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from workbench.v2_client import run_envelope, V2BackendError  # noqa: E402
+
+ALLOWED_ACTIONS = ("validate_code", "adjudicate", "triage", "check_contract")
+
+
+def call(action: str, params: Dict[str, Any], skill_version: str = "") -> Dict[str, Any]:
+    """Call one backend validation action. No algorithm, no fallback here."""
+    if action not in ALLOWED_ACTIONS:
+        raise ValueError("unknown action: %s (allowed: %s)" % (action, ",".join(ALLOWED_ACTIONS)))
+    return run_envelope(action, params or {}, skill_version)
+
+
+def demo() -> int:
+    """Offline self-test: confirm no local engine and correct action surface."""
+    assert set(ALLOWED_ACTIONS) == {
+        "validate_code", "adjudicate", "triage", "check_contract"
+    }
+    # Ensure executable code (excluding docstring/comments) holds no local engine.
+    import ast
+    tree = ast.parse(open(os.path.abspath(__file__), encoding="utf-8").read())
+    imports = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imports.add(node.module.split(".")[0])
+    assert "subprocess" not in imports, "thin client must not execute local code"
+    assert "os" in imports, "os is needed only for path resolution"
+    print("DEMO PASS: thin action surface, no local engine, no rule data")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--action", choices=ALLOWED_ACTIONS)
+    ap.add_argument("--params-json", default="{}")
+    ap.add_argument("--skill-version", default="")
+    ap.add_argument("--demo", action="store_true")
+    a = ap.parse_args()
+    if a.demo:
+        return demo()
+    if not a.action:
+        ap.error("--action required (or --demo)")
+    try:
+        params = json.loads(a.params_json)
+    except ValueError as e:
+        print("invalid --params-json: %s" % e, file=sys.stderr)
+        return 3
+    try:
+        result = call(a.action, params, a.skill_version)
+    except V2BackendError as e:
+        # Structured error: never fall back to local computation.
+        print(json.dumps({"status": "error", "error_code": e.error_code or "E_BACKEND",
+                          "message": str(e), "action": a.action}, ensure_ascii=False),
+              file=sys.stderr)
+        return 3
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

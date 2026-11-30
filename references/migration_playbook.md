@@ -18,7 +18,7 @@
 
 ## 阶段 2：平行运行 + 双重编程（Phase 2 — Parallel Run）
 - R 与 SAS **同时跑同一分析**，独立重算。
-- 用 `scripts/equivalence_check.R` 做一致性核对，产出**差异归因报告**。
+- 用 `ct-r-backend/lib/equivalence_check.R` 做一致性核对，产出**差异归因报告**。
 - 逐项标注：等价 / 预期分歧（已在 SAP 登记选项）/ 需复核。
 
 ## 阶段 3：spec 驱动 + 环境锁版（Phase 3 — Spec-Driven & Locked）
@@ -36,13 +36,25 @@
 ## 分域 Playbook（驱动已有 CT 技能）
 | 域 | 驱动技能 | 等价要点 | 验证 |
 |---|---|---|---|
-| SDTM | `ct-sdtm` | 受控术语 + P21 校验；XPT/Define 用 `xportr` | P21 / CORE |
-| ADaM | `ct-adam` + `admiral` | 派生逻辑逐层对齐（`derive_vars_*`） | golden test + P21 |
+| SDTM | `ct-sdtm` | 受控术语 + 主流校验工具 校验；XPT/Define 用 `xportr` | 主流校验工具 / CORE |
+| ADaM | `ct-adam` + `admiral` | 派生逻辑逐层对齐（`derive_vars_*`） | golden test + 主流校验工具 |
 | TLF | `ct-tlf` + `rtables`/`tern` | NEST 声明式对标 PROC REPORT；舍入语义 | 双重编程 |
 | 分析 | `ct-analysis` + `mmrm`/`survival`/`emmeans` | ties/链接/校正须显式；MMRM 用 `mmrm` | golden test + 差异报告 |
-| 递交 | `ct-submission` | XPT/Dataset-JSON + Define-XML + eCTD Module 5 | P21 + 监管格式 |
+| 递交 | `ct-submission` | XPT/Dataset-JSON + Define-XML + eCTD Module 5 | 主流校验工具 + 监管格式 |
 
 ---
+
+## LLM 三角色在迁移流程中的位置
+
+三角色是**流程内的关卡**，不是一次性问答。按下列顺序插入阶段 1–3，且每步都保留 `engine` / `verdict` / `revision` 记录：
+
+1. **阶段 1 产出候选后** → `translate`：把 SAS 片段翻译为候选 R 代码 + 参数/默认值/副作用清单。只提案，不认证运行时。
+2. **候选进入平行运行前** → `review`：只读静态复核，给 `pass`/`needs_review`/`blocked` 与 `findings[]`（含 `evidence_ids`）。`blocked` 直接交 HITL，不进阶段 2。
+3. **复核给出 evidence_ids 后** → `fix`：仅按证据修复候选 R 代码；reference-blind，不改 SAS 源、输入数据或已装 helper。
+4. **阶段 2 平行运行** → `equivalence_check.R` 数值等价核验。reference 差异是**诊断输入**，不是改代码依据。
+5. **阶段 3 锁定** → 证据绑 SAS 源 SHA256 写入 revision；源变更即回落 `needs_review`，重走步骤 2–4。
+
+零模型预检 `preflight` 在任何 LLM 动作之前跑：`model_calls=0`，输出 blocking/advisory + next_actions。无 provider key 时全链路仍可产出静态诊断，不会静默伪造 LLM 结论（`engine=unavailable`）。
 
 ## 隐式规则恢复（SAS 宏库 → R 意图）
 成熟 SAS 宏库沉淀大量"没人写下来的业务规则"（分母定义、异常数据剔除、公司特有算法）。逐行翻译会丢"为什么"。方法：
@@ -54,7 +66,7 @@
 ---
 
 ## 第三方 / 工具链对接
-- **Pinnacle 21**：XPT/Define 校验；Dataset-JSON v1.1 部分版本未支持，用 XPT 兜底。
+- **主流校验工具**：XPT/Define 校验；Dataset-JSON v1.1 部分版本未支持，用 XPT 兜底。
 - **eCTD 门户 / CDISC 校验工具链**：格式须符合监管要求，复用 `ct-submission` 与 `ct-base` 共享件。
 
 ---

@@ -52,7 +52,7 @@
 - **R3 回写**：导出提交物用 `xportr` 生成合规 XPT（带标签/类型/格式）。
 - **R4 类型映射**：SAS 数值/字符/日期 → R 对应类型；日期用 `Date`，注意 1960 原点（见 §4 红线）。
 - **R5 缺失保留**：28 态（`.`/`.A`–`.Z`）经 `haven` 读入为带标记的 `NA`，保留语义。
-- **验收**：读取行数/变量数一致；回写 XPT 经 `xpt_define_crosscheck.R` + Pinnacle 21 通过。
+- **验收**：读取行数/变量数一致；回写 XPT 经 `xpt_define_crosscheck.R` + 主流校验工具 通过。
 - **返回产物**：`.rds`（内部）/ 回写 `.xpt`（提交）。
 
 ### 1.2 函数（SAS 函数 / `PROC FCMP`）
@@ -99,7 +99,7 @@
 - **R3 value format ↔ 解码映射 / factor**：纯解码映射（如 `1="Male"`）存 `metacore` CT 表、上报时 join，不污染分析数据；需分类语义才显式 `factor(., levels=...)`，**绝不字母序**。
 - **R4 informat ↔ readr col_types**：外部原始数据按输入模式读取，转 `readr::col_factor` / 显式解析函数。
 - **R5 picture format ↔ 格式化函数**：自定义数值/日期显示转 `sprintf` / `scales::label_*` / `format()`，逐模式登记映射表。
-- **R6 受控术语以 CDISC CT 为真相源**：取自 CDISC Library 官方发布（JSON/Excel），`metacore::import_ct` 载入，`metamaR`/Pinnacle 21 校验合法值；R 的 format 仅为显示。
+- **R6 受控术语以 CDISC CT 为真相源**：取自 CDISC Library 官方发布（JSON/Excel），`metacore::import_ct` 载入，`metamaR`/主流校验工具 校验合法值；R 的 format 仅为显示。
 - **R7 写回挂载**：导出 XPT 时 `xportr` 重新挂载变量标签与（支持的）格式，使产物呈 SAS 兼容形态。
 - **R8 缺失 28 态保留**：`.`/`.A`–`.Z` 不能塌缩为单一 `NA`，须保留为独立类别或文档化映射。
 - **R9 非双射/范围格式 → HITL**：范围（如 `1–10="Low"`）、多义解码、重叠码值须显式切点逻辑，禁止朴素查表。
@@ -128,8 +128,9 @@
 ## 3. Tier 2 必须人工介入（逐类细则）
 
 ### 3.1 宏 `%macro`（隐式业务规则恢复）
-- **R1 静态扫描**：提取宏签名、参数、被调用宏、注释，建调用图。
-- **R2 意图恢复**：对每个宏写"它实际在算什么 / 为什么这样算"的自然语言说明（分析工作，常是周期最长一块）。
+- **R1 静态扫描**：提取宏签名、参数、被调用宏、注释，建调用图（`ct-r-backend/lib/macro_scan.R`）。
+- **R1b 复杂度分级（确定性，零模型调用）**：`scripts/macro_complexity.R` 对每个宏算 `confidence=1−score/15`（条件/循环/宏调用/间接引用/有状态 DATA step 等加权），输出 HIGH≥0.75 / MED 0.50–0.75 / LOW<0.50 三档，对标 041041 Hybrid 宏转换的 ComplexityScorer。**分级只决定 R2 走哪条通道，绝不产出 R 代码、不改变"歧义即停"红线**：HIGH=确定性规则候选（仍须人确认 spec 草稿）；MED=需 HITL 意图恢复（可用快速 spec 模板）；LOW=全量 HITL。
+- **R2 意图恢复**：对每个宏写"它实际在算什么 / 为什么这样算"的自然语言说明（分析工作，常是周期最长一块）；HIGH 档可先由确定性规则生成 spec 草稿供人快速确认，MED/LOW 仍按原流程人工分析。
 - **R3 规则显式化**：把隐式规则变成 R 侧命名函数 + 单元测试，而非一行行映射。
 - **R4 歧义即停**：无法确定意图处列待裁定项交用户确认（ct-base §22.1 HITL），禁止 AI 猜测填补。
 - **验收**：恢复 spec 经人确认 + R 包函数（HITL 后）+ 单测。
@@ -159,7 +160,53 @@
   | MMRM 协方差/自由度 | PROC MIXED REPEATED（REML + Satterthwaite/KR） | `mmrm` 点对点复刻；`lme4` 默认可能不同 | 优先 `mmrm`（已验证对标）；`lme4`+`emmeans` 须在 SAP 登记 df 方法 |
   | 随机数/种子 | `RANUNI`/`RAND`（特定生成器） | `set.seed`（默认 Mersenne-Twister）算法不同 | need-random 场景登记 `RNGkind()` 与 R 版本；跨语言种子不可重放 |
   | 缺失排序位置 | 排序 NULL 在前 | `NA` 排序在后（`na.last`） | 排序前字符列 `NA→""` 或显式 `na.last=FALSE/TRUE` |
-  | 百分位数算法 | PROC UNIVARIATE 默认分位数算法 | `quantile()` 默认 type 7（不同） | 显式一致 `type`（如 type=6 对齐 SAS） |
+  | 百分位数算法 | PROC UNIVARIATE 默认 PCTLDEF=5 | `quantile()` 默认 type 7（不同） | 显式 `type=2` 对齐 SAS 默认（PCTLDEF=5 ↔ type=2；type=6 对应 PCTLDEF=4；出处 CAMIS `r-sas-summary-stats.html`） |
   | 非参连续性校正/精确-渐近 | CMH 等连续性校正默认不同 | `coin`/`mantelhaen.test` 选项不同 | 在分析规范登记连续性校正与精确/渐近选择 |
-- **共享资产**（引用 ct-base，不复制）：`r_consortium_pilot_ref`、`define_xml_kit`（Define-XML 校验辅助）、`r_libs.py`、`i18n.py`。Pinnacle 21 为外部校验工具，不在 ct-base 内。
+- **共享资产**（引用 ct-base，不复制）：`r_consortium_pilot_ref`、`define_xml_kit`（Define-XML 校验辅助）、`r_libs.py`、`i18n.py`。主流校验工具 为外部校验工具，不在 ct-base 内。
 - **HITL 纪律**：任何歧义/无文档逻辑即停，交人工裁定（ct-base §22.1）。
+
+---
+
+## 6. LLM 协作契约（服务器后端 `dialect=S`）
+
+LLM 不改变 Tier 判定主轴，只在 Tier 0/1/2 内部承担"候选产出 / 静态复核 / 有界修复"三件事。所有调用经 R 后端 `POST /run` 代理到 Python 后端，客户端零 key。
+
+### 6.1 角色与调用时机
+
+| 角色 | `body.action` | 插入点 | 禁止事项 |
+|---|---|---|---|
+| translator | `translate` | §0.4 路由判定后、产出候选 R 代码时 | 不认证运行时；不跳过 U3 分歧对齐 |
+| reviewer | `review` | 候选产出后、`equivalence_check.R` 之前 | 不执行代码；不声称运行时验证 |
+| fixer | `fix` | 仅在 reviewer 给出 `evidence_ids` 后 | reference-blind；不改 SAS 源/输入/helper |
+
+`body.data` 必填字段：`sas_source`（唯一真源）、`r_candidate`（review/fix 时）、`evidence_ids`（fix 时）、`locale`。`meta.llm_config` 由服务端注入，不落盘客户端。
+
+### 6.2 源权威硬纪律（prompt + schema 双层）
+
+1. SAS 源唯一真源，注释仅 fallback，不得覆盖代码。
+2. reference 输出差异不是缺陷，不得据其修改 R 代码。
+3. reviewer 只读静态；fixer 仅按 evidence 修复且对参考输出不可见。
+4. 不臆造数据、不声称已运行、不改 SAS 源与输入数据。
+
+违反任一条的 LLM 输出视为无效，落 `needs_review`，不得进入证据阶梯 E2。
+
+### 6.3 输出校验与失败语义
+
+- 三角色输出必须是 JSON 对象；字段缺失按 schema 补默认，非法 verdict 一律收敛到 `needs_review`。
+- `engine=llm` 才表示真实模型结论；`engine=unavailable` 是规则回退，**不得**冒充 LLM 证据。
+- 预算超限先降级：`downgrade` → `needs_review` 并转人工，不静默重试。
+
+### 6.4 交付四态（与 Tier 正交）
+
+| 态 | 证据阶梯 | 允许动作 |
+|---|---|---|
+| `blocked` | E0 有 blocking 或 reviewer verdict=blocked | 停，交 HITL |
+| `needs_review` | E0–E1（候选 + 静态复核） | 出草稿，须人审 |
+| `migration_ready` | E2 通过（单测 + 数值等价） | 进入平行运行 |
+| `validated` | E3–E4（双重编程 + 差异归因 + 提交物校验） | 可提交；不替 ct 等价闸下结论 |
+
+证据绑 SAS 源 SHA256；源变更即下游证据失效，态回落 `needs_review`。详见 `SKILL.md` §9 与 `check_result_contract.md` §5。
+
+### 6.5 机器可读规则库
+
+`config/rules/divergences.yml` 是 §5 十一类分歧的只读派生镜像，供 prompt 检索与机检；`SKILL.md` §6、本节 §5 的 markdown 表仍是人读真源，改动须同步三处。`scripts/devtools/check_rules_sync.py` 校验一致性。

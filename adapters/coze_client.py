@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ct-sas2r → ct-samplesize 共用 Coze 端点客户端（Profile R, skill=sas2r 路由）。
+"""ct-sas2r → 自有 R 后端 V2 `/run` 客户端（CLI 兼容层；工作台已改走 v2_client）。
 
-设计依据: ct-sas2r/references/coze_frontend_backend.md §4–§6（v2, 2026-11-11）。
-- 端点: https://ct-samplesize.coze.site/run（共用进程, 用户拍板 A'）
-- 路由: 信封顶层 "skill": "sas2r" + "action": <11 枚举之一>; 存量无 skill 字段
-  即缺省 samplesize（向后兼容, 不影响主技能）。
-- 凭据: 沿用 ct-samplesize/adapters/coze_token_embedded.py 同一公开 blob（R3）,
-  本模块不另存 token; 读取优先级 CLI > env(S2R_COZE_TOKEN|CTSS_COZE_TOKEN) > blob。
-- 出站门控: 端点必须在 config/config.json auto_approve_endpoints 内（R4）。
-- 纯 JSON >1KB 用 Content-Encoding: gzip（§1.6.2）; 文件走 run_upload() multipart。
-- query_origin: sha256(hostname) 全 64 hex（feishu_log 标准格式，可归因、禁 nonce 化）。
-
-Coze 端 dispatch 已上线（2026-11-11 ct-samplesize 5.14.7，实测 catalog 200/1.1s）。
-若端点返回 unknown_skill / 5xx，调用方（workbench /api/proxy）仍降级本地引擎
-并在响应中标记 engine="local-fallback"。
+2026-11-27 §6.2.1 收口：默认端点改为本地 R 后端 `/run`，出站固定 V2 五键信封
+`{v, skill:"ct-sas2r", op, meta, body}`，不再共用 ct-samplesize Coze 端点，
+不再支持本地降级（引擎不可用时由服务端回显式 degraded/错误码）。
+`build_envelope()` 保留为内部/测试构造器，不再代表真实出站形态。
 """
 from __future__ import annotations
 
@@ -31,7 +22,6 @@ import urllib.request
 SKILL = "sas2r"
 HERE = os.path.dirname(os.path.abspath(__file__))            # ct-sas2r/adapters
 SKILL_DIR = os.path.dirname(HERE)                             # ct-sas2r
-_S2R = os.path.join(SKILL_DIR, "config", "config.json")
 _SS_DIR = os.path.join(os.path.dirname(SKILL_DIR), "ct-samplesize")
 
 # 11 action 白名单（单一真相源 = ct-samplesize/tests/coze_cases/sas2r_contract_index.json）
@@ -40,19 +30,6 @@ ACTIONS = [
     "dataset_validate", "xpt_define_crosscheck", "divergence_align",
     "format_to_metacore", "report_to_rtables", "orchestrate_domains",
 ]
-
-
-def _load_endpoints() -> set:
-    try:
-        with open(_S2R, encoding="utf-8") as f:
-            return set(json.load(f).get("auto_approve_endpoints", []))
-    except Exception:
-        return set()
-
-
-def _check_outbound(endpoint: str) -> bool:
-    """R4: 端点必须在 sas2r 自己的白名单内（防 agent 弹窗绕过）。"""
-    return endpoint in _load_endpoints()
 
 
 def _token() -> str:
@@ -70,9 +47,10 @@ def _token() -> str:
 
 
 def _endpoint() -> str:
-    return (os.environ.get("S2R_COZE_ENDPOINT")
+    return (os.environ.get("CT_S2R_V2_ENDPOINT")
+            or os.environ.get("S2R_COZE_ENDPOINT")
             or os.environ.get("CTSS_COZE_ENDPOINT")
-            or "https://ct-samplesize.coze.site/run")
+            or "http://127.0.0.1:5002/run")
 
 
 def _skill_version() -> str:
@@ -108,27 +86,49 @@ def build_envelope(action: str, params: dict, mode: str = "run",
 def _post_raw(body: bytes, content_type: str, gzip_body: bool = False,
               timeout: int = 120) -> tuple[int, dict]:
     ep = _endpoint()
-    if not _check_outbound(ep):
-        raise PermissionError(f"endpoint not whitelisted: {ep}")
     headers = {"Authorization": f"Bearer {_token()}", "Content-Type": content_type}
     if gzip_body:
         headers["Content-Encoding"] = "gzip"
     req = urllib.request.Request(ep, data=body, headers=headers, method="POST")
+    def _parse_resp(raw: str) -> dict:
+        """v2 响应：{v:2, result:'<json>', meta:{...}} → 取 result 内层解析。"""
+        try:
+            outer = json.loads(raw)
+        except Exception:
+            return {"ok": False, "error": raw[:2000]}
+        if isinstance(outer, dict) and "result" in outer:
+            inner = outer.get("result")
+            if isinstance(inner, str):
+                try:
+                    parsed = json.loads(inner)
+                except Exception:
+                    parsed = {"ok": False, "error": inner[:2000]}
+            else:
+                parsed = inner if isinstance(inner, dict) else {"ok": False, "result": inner}
+            if isinstance(parsed, dict):
+                parsed["_v2_meta"] = outer.get("meta") or {}
+                parsed["_run_id"] = outer.get("run_id")
+            return parsed if isinstance(parsed, dict) else {"ok": False, "result": parsed}
+        return outer  # 400 拒绝响应等无 result 的情况原样回传（含 error_code）
+
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, json.loads(r.read().decode("utf-8"))
+            return r.status, _parse_resp(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        try:
-            return e.code, json.loads(raw)
-        except Exception:
-            return e.code, {"ok": False, "error": raw[:2000]}
+        return e.code, _parse_resp(e.read().decode("utf-8", "replace"))
 
 
 def run(action: str, params: dict, mode: str = "run",
         entry_point: str = "workbench") -> tuple[int, dict]:
     """纯 JSON 调用; >1KB 显式 gzip（§1.6.2）。返回 (http_status, payload)。"""
     env = build_envelope(action, params, mode, entry_point)
+    # 统一接口 v2（2026-11-25）：扁平六字段 → {v:2,skill:'ct-sas2r',op,meta,body}。
+    _v2_meta_keys = ("query_origin", "skill_version", "entry_point", "request_id",
+                     "call_seq", "log_mode", "call_type", "is_qa",
+                     "account_id", "billing_token")
+    meta = {k: env[k] for k in _v2_meta_keys if k in env and env[k] is not None}
+    body = {k: val for k, val in env.items() if k not in _v2_meta_keys}
+    env = {"v": 2, "skill": "ct-sas2r", "op": "analyze", "meta": meta, "body": body}
     raw = json.dumps(env, ensure_ascii=False).encode("utf-8")
     if len(raw) > 1024:
         return _post_raw(gzip.compress(raw), "application/json", gzip_body=True)
@@ -157,10 +157,9 @@ def run_upload(action: str, params: dict, files: list[dict],
 
 
 def status() -> dict:
-    """工作台后端状态探测：白名单/凭据/端点是否就绪（不发真实请求）。"""
+    """CLI 兼容层状态探测：凭据/端点/SKILL 版本（不发真实请求）。"""
     return {
         "endpoint": _endpoint(),
-        "whitelisted": _check_outbound(_endpoint()),
         "token_ready": bool(_token()),
         "actions": len(ACTIONS),
         "skill_version": _skill_version(),

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "description": "ct-sas2r U8 分域编排的机器可读分发表。人类侧契约见各叶子技能 SKILL.md 的「迁移契约（薄挂钩）」小节；本文件是该契约的可执行镜像，供 scripts/orchestrate_domains.R 消费，同时也作为 SKILL.md U2 等价目录的结构化后端（按 domain 检索 R 产物/验证方式）。 2026-11-12 起追加 ui_handoff（跨技能薄连接 UI 数据源，§24）；本文件仍为唯一真源，thin-links manifest 由 scripts/build_thin_links.py 生成。",
+  "description": "ct-sas2r U8 分域编排的机器可读分发表。人类侧契约见各叶子技能 SKILL.md 的「迁移契约（薄挂钩）」小节；本文件是该契约的可执行镜像，供 ../ct-r-backend/lib/orchestrate_domains.R 消费，同时也作为 SKILL.md U2 等价目录的结构化后端（按 domain 检索 R 产物/验证方式）。 2026-11-12 起追加 ui_handoff（跨技能薄连接 UI 数据源，§24）；本文件仍为唯一真源，thin-links manifest 由 scripts/build_thin_links.py 生成。",
   "generated": "2026-11-11",
   "domains": [
     {
@@ -20,7 +20,7 @@
       ],
       "verify": {
         "type": "xpt_define",
-        "script": "xpt_define_crosscheck.R",
+        "script": "../ct-r-backend/lib/xpt_define_crosscheck.R",
         "ct_csv": null
       },
       "validation_method": "P21 / CDISC CORE",
@@ -50,7 +50,7 @@
       ],
       "verify": {
         "type": "equivalence",
-        "script": "equivalence_check.R",
+        "script": "../ct-r-backend/lib/equivalence_check.R",
         "keys": "USUBJID",
         "cols": "CHG,PCHG"
       },
@@ -80,7 +80,7 @@
       ],
       "verify": {
         "type": "equivalence",
-        "script": "equivalence_check.R",
+        "script": "../ct-r-backend/lib/equivalence_check.R",
         "keys": "row_label",
         "cols": "Total"
       },
@@ -111,7 +111,7 @@
       ],
       "verify": {
         "type": "equivalence",
-        "script": "equivalence_check.R",
+        "script": "../ct-r-backend/lib/equivalence_check.R",
         "keys": "USUBJID",
         "cols": "ESTIMATE,SE,PVALUE,CI_LOW,CI_HIGH"
       },
@@ -143,7 +143,7 @@
       ],
       "verify": {
         "type": "xpt_define",
-        "script": "xpt_define_crosscheck.R",
+        "script": "../ct-r-backend/lib/xpt_define_crosscheck.R",
         "ct_csv": null
       },
       "validation_method": "P21 正式校验 + 监管格式合规",

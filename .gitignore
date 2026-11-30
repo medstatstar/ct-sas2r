@@ -23,6 +23,10 @@ adapters/coze_project/
 **/ops.md
 tests/
 scripts/tests/
+# ── 开发/构建/审计工具（非运行时依赖，不随技能包发布；2026-11-30）──
+scripts/devtools/
+# ── 内部变更日志（含竞品对照，不随技能包发布；§9.1/§21.9）──
+CHANGELOG.md
 
 # ── 补齐双份 ignore 差异项（2026-08-29）──
 *.py[cod]
@@ -39,3 +43,32 @@ Thumbs.db
 *.bak_*
 # R 临时/冒烟测试泄漏目录（UsersWintoneAppDataLocalTempRtmp*）
 UsersWintoneAppDataLocalTemp*/
+
+# ── §16.12 铁律（2026-11-29）：所有技能的工作台前端，均不随技能包发布 ──
+workbench/
+
+# ── 2026-11-30 发布集审查：内部资产 / 注入清单 / 验证痕迹一律不发布 ──
+# 注入清单（含他机路径、内部机制产物）
+.ctbase_injected.json
+references/.ctbase_refs_injected.json
+# CT-QA 内部配置
+ctqa.config.json
+# 本机验证运行痕迹（非交付物）
+validation_bundle/
+# Coze 项目镜像（目录级，§16.7 红线；antiscrape 等私有实现不得随包）
+adapters/coze/
+# references：纯内部治理 / 竞品情报 / 部署基线，不影响技能实际使用 → 不发布
+# （仍在使用的 conversion_contract / sas_r_equivalence_catalog / validation_sop /
+#  migration_playbook / 术语字典 / xlsx_delivery 等照常随包）
+references/coze_frontend_backend.md
+references/cdisc2026_ai_challenge.md
+references/qc_ai201_deep_analysis.md
+references/paper_evaluations.md
+references/paper_eval_template.md
+references/qc_independence_pharmasug2026.md
+references/auto_improve_*.md
+references/rating_advisor_mode_handoff_*.md
+references/p21_validator_reverse_engineering.md
+references/rea_reverse_engineering_methodology.md
+# 领域知识包 INDEX 含竞品来源路径，且属触发式内部资产
+domain_skills/

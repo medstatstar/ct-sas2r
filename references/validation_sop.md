@@ -1,6 +1,6 @@
 # 验证 SOP（Validation SOP for Open-Source R）
 
-> 开源 R 包**不自带 GxP 验证**。本文件定义把"验证责任从 SAS 厂商转移到贵司"的操作：IQ/OQ/PQ、环境锁版、双重编程、P21 交叉核对。配套 sas_r_equivalence_catalog.md、conversion_contract.md。
+> 开源 R 包**不自带 GxP 验证**。本文件定义把"验证责任从 SAS 厂商转移到贵司"的操作：IQ/OQ/PQ、环境锁版、双重编程、主流校验工具 交叉核对。配套 sas_r_equivalence_catalog.md、conversion_contract.md。
 
 ---
 
@@ -18,17 +18,18 @@
 - **PQ（性能确认）**：在冻结数据上跑端到端流程，输出与基线一致；记录本次 `sessionInfo()`。
 
 ## 4. 双重编程（Double Programming）
-- 同一分析由两人独立实现 R 版本（或一为翻译、一为独立重算），用 `scripts/equivalence_check.R` 比对，产出"差异归因报告"。
+- 同一分析由两人独立实现 R 版本（或一为翻译、一为独立重算），用 `ct-r-backend/lib/equivalence_check.R` 比对，产出"差异归因报告"。
 - 逐项标注：等价 / 预期分歧（已在 SAP 登记选项）/ 需复核。
+- **极简双编程模板（源码来源 Basil-stats/cdisc-clinical-trial-pipeline `qc_compare.R`）**：比对前先 `clean()` 归一化——剥离除 class 外所有 attributes、字符 NA→空串——再 `diffdf(clean(sas), clean(r), keys=..., tolerance=1e-8)`。三域 keys：ADSL=`USUBJID`、ADAE=`USUBJID+AESEQ`、ADTTE=`USUBJID+PARAMCD`。这是 `equivalence_check.R` compare_profile（attrs_cosmetic/na_tags）的极简独立实现，适合快速手算核对与新人培训；正式交付仍以 `equivalence_check.R` 的证据链为准。
 
-## 5. Pinnacle 21 交叉核对
-- XPT + Define-XML 经 `scripts/xpt_define_crosscheck.R` 做结构预检（P21 前 sanity gate）。
-- 正式用 Pinnacle 21 校验（注意 Dataset-JSON v1.1 部分版本软件未支持，Pilot 5 即用 XPT 兜底）。
+## 5. 主流校验工具 交叉核对
+- XPT + Define-XML 经 `ct-r-backend/lib/xpt_define_crosscheck.R` 做结构预检（主流校验工具 前 sanity gate）。
+- 正式用 主流校验工具 校验（注意 Dataset-JSON v1.1 部分版本软件未支持，Pilot 5 即用 XPT 兜底）。
 - 受控术语须符合 CDISC CT。
 
 ## 6. SOP 文档模板（建议归档项）
 - 验证计划（范围、包清单、golden test 数据集）。
 - IQ/OQ/PQ 记录（版本、测试输出、`sessionInfo()`）。
 - 双重编程差异归因报告。
-- P21 校验报告。
+- 主流校验工具 校验报告。
 - 风险登记（包风险、分歧项、残余风险）。
