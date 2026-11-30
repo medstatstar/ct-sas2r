@@ -4,7 +4,7 @@
 
 ### 执行位置判定（2026-11-30）
 
-- **后端 action**（确定性计算，权威副本在 `ct-r-backend/src/r_engine/sas2r/lib/`）：`plan` / `catalog` / `inventory` / `macro_scan` / `equivalence_check` / `dataset_validate` / `xpt_define_crosscheck` / `divergence_align` / `format_to_metacore` / `report_to_rtables` / `orchestrate_domains` / `validate_code` / `adjudicate` / `triage`，以及 2026-11-30 迁入的 `cross_dataset_check` / `macro_complexity` / `proc_ast_extract` / `sas_dependency_graph` / `tlf_artifact_audit` / `tlf_block_audit`。本地 `scripts/` 不再保留这些计算脚本。
+- **后端 action**（确定性计算，权威副本在 `ct-r-backend/src/r_engine/sas2r/lib/`）：`plan` / `catalog` / `inventory` / `macro_scan` / `equivalence_check` / `dataset_validate` / `xpt_define_crosscheck` / `divergence_align` / `format_to_metacore` / `report_to_rtables` / `orchestrate_domains` / `validate_code` / `adjudicate` / `triage`，以及 2026-11-30 迁入的 `cross_dataset_check` / `macro_complexity` / `proc_ast_extract` / `sas_dependency_graph` / `tlf_artifact_audit` / `tlf_block_audit`。本地已无 `scripts/` 目录，计算脚本仅存于服务端源码真源（2026-11-30 清理遗留冒烟测试器）。
 - **保留本地 CLI 的例外**：`contract_integrity.py`（action 名 `check_contract`）检查「兄弟叶子技能目录 + SKILL.md 迁移契约」，依赖本机 `skills/` 目录树，云端 R 后端无该目录，保留本地；另 6 个开发/构建/审计工具——`devtools/build_thin_links.py` / `devtools/build_transitional_workbench.py` / `devtools/check_rules_sync.py` / `devtools/check_evidence_rules.py` / `devtools/r_locate.R` / `wb_ui_check.py` 类——属开发期资产，既非运行时计算也非网页前端，保留本地由维护者/智能体调用。
 - **网页可直调 vs 需智能体**：单文件入参的 `validate_code` / `triage` 已在工作台提供按钮（上传后经 `/api/proxy` → 服务器 R 后端）；`adjudicate` 需要整个证据目录（`--dir`），网页上传通道只支持单文件，改由智能体经服务器后端执行——工作台「查看裁定命令与证据阶梯」按钮提供命令模板。
 - **部署边界**：本地 `ct-r-backend/src/r_engine/sas2r/lib/` 是源码真源；工作台 `/api/proxy` 实际指向公网网关 `https://ct.medstatstar.com/backend/r/run`。新增/更新 action 后必须另行部署到线上 R 后端才会生效，本地改源码不自动生效。
@@ -33,18 +33,18 @@
 | `ct-r-backend/lib/divergence_helpers.R` | `survival_ties_align` / `sas_missing_map` / `sas_date_to_r` / `sas_row_sum` / `sas_row_mean` / `sas_row_sd` / `sas_row_var`；SAS 单值 std/var=0 已对齐；收敛·自由度属 SAP 登记项不脚本化 |
 | `ct-r-backend/lib/inventory.R` | U1 组合盘点：制品类型 / 宏库计数 / NONMEM 标记 |
 | `ct-r-backend/lib/macro_scan.R` | U6 静态扫描：宏签名、参数、被调用宏、调用图 |
-| `scripts/macro_complexity.R` | U6 R1b 复杂度分级：`confidence=1−score/15`，HIGH≥0.75 规则候选 / MED 0.50–0.75 需 HITL / LOW<0.50 全量 HITL；只产候选清单不产 R 代码 |
-| `scripts/proc_ast_extract.R` | U3 PROC 语句结构化抽取：VAR/BY/CLASS/WEIGHT/OUTPUT/TYPES/WAYS → CSV/JSON；不判等价、不产 R 代码 |
-| `scripts/tlf_artifact_audit.R` | U5/U7 TLF 文件级闸门：RTF 宽表 / PDF %%EOF / PNG IEND / listing 132 列，零行检出 |
+| `ct-r-backend/lib/macro_complexity.R` | U6 R1b 复杂度分级：`confidence=1−score/15`，HIGH≥0.75 规则候选 / MED 0.50–0.75 需 HITL / LOW<0.50 全量 HITL；只产候选清单不产 R 代码 |
+| `ct-r-backend/lib/proc_ast_extract.R` | U3 PROC 语句结构化抽取：VAR/BY/CLASS/WEIGHT/OUTPUT/TYPES/WAYS → CSV/JSON；不判等价、不产 R 代码 |
+| `ct-r-backend/lib/tlf_artifact_audit.R` | U5/U7 TLF 文件级闸门：RTF 宽表 / PDF %%EOF / PNG IEND / listing 132 列，零行检出 |
 | `ct-r-backend/lib/orchestrate_domains.R` | U8 分域编排：`--plan` 规划 / `--run` 跨域核验聚合 / `--demo`；读 `config/domain_orchestration.json` |
 | `ct-r-backend/lib/validation_bundle.R` | U5 可追溯证据打包：sessionInfo + 各验证产物清单 |
 | `devtools/r_locate.R` | 打印解析到的 Rscript 路径 |
 | `ct-r-backend/lib/rounding_normalize.R` | 委托 `sas2r::sas_round`，包缺失时内置回退；`--demo` 6/6 含 1.005 |
 | `ct-r-backend/lib/equivalence_check.R` | 委托 `sas2r::compare_datasets` strict profile，输出 CSV 列不变；`--profile strict|lenient` |
-| `scripts/equivalence_check_strict_meta.R` | 严格增强版：`--profile strict_meta` = 1e-8 绝对容差（对标 PROC COMPARE `criterion=1e-8`）+ 列结构闸门；默认 strict/lenient 行为不变 |
-| `scripts/tlf_block_audit.R` | 方法输出块内容级检查，配 `references/cdisc_method_output_specs.md`（39 个方法清单）：test_result / type3_tests / ls_means / survival_table 等 |
-| `scripts/cross_dataset_check.R` | ADSL↔ADaM 同名列一致性：`--adsl <csv> --adam <csv> --keys USUBJID --cols AGE,SEX,RACE` |
-| `scripts/sas_dependency_graph.R` | `%include` / `%macro` / libref / 数据集读写扫描，输出 `execution_order` 与环检测；优先委托 `sas_preflight`，输出 JSON |
+| `ct-r-backend/lib/equivalence_check_strict_meta.R` | 严格增强版：`--profile strict_meta` = 1e-8 绝对容差（对标 PROC COMPARE `criterion=1e-8`）+ 列结构闸门；默认 strict/lenient 行为不变 |
+| `ct-r-backend/lib/tlf_block_audit.R` | 方法输出块内容级检查，配 `references/cdisc_method_output_specs.md`（39 个方法清单）：test_result / type3_tests / ls_means / survival_table 等 |
+| `ct-r-backend/lib/cross_dataset_check.R` | ADSL↔ADaM 同名列一致性：`--adsl <csv> --adam <csv> --keys USUBJID --cols AGE,SEX,RACE` |
+| `ct-r-backend/lib/sas_dependency_graph.R` | `%include` / `%macro` / libref / 数据集读写扫描，输出 `execution_order` 与环检测；优先委托 `sas_preflight`，输出 JSON |
 | `ct-r-backend/lib/provenance_chain.R` | 哈希链审计：每次验证 append 到 `ledger.jsonl`；`--verify` 检测篡改/断链/分叉；`--record` 自动计算文件 SHA256 |
 | `ct-r-backend/lib/delivery_verdict.R` | 四态裁定器：读证据目录裁定 blocked/needs_review/migration_ready/validated；E0–E5 + revision(SAS 源 SHA256) 绑定；只降级不自动升级；validated 须外部 signoff.json 双签；输出 validation_dossier.md；`--demo` 6 场景 |
 | `ct-r-backend/lib/divergence_triage.R` | 双模式分诊：explained/accepted/deviation；非临床产 business_rule_recovery.md，临床 deviation 升级 HITL；保守签名，无 `.*` 兜底；`--demo` |
@@ -57,7 +57,6 @@
 | `devtools/check_rules_sync.py` | 规则库 11 条与两处定稿 md 表一致性机检 |
 | `devtools/check_evidence_rules.py` | evidence_rules.yml/json 一致 / id 唯一 / 必填字段 / 正则可编译；PyYAML 缺失为 PARTIAL 非 FAIL |
 | `ct-r-backend/lib/contract_integrity.py` | U8 枢纽契约机检：5 域契约齐全 / 叶子技能存在 / verify 脚本可达 / UI handoff 完整 / 无重复 slug；`--demo` 绿/断双场景 |
-| `scripts/_smoke_test.R` | 逐一跑各脚本 `--demo` + 一次真实 equivalence_check，输出 PASS/FAIL 与退出码 |
 | `config/rules/divergences.yml` | 11 类数值分歧机器可读规则库，只读派生自 §6 |
 | `config/rules/evidence_rules.yml` / `.json` | 13 条实证规则单一真源，含 `source_signal` 源码级触发正则 |
 | `config/allowlist.json` | required = haven/xml2；optional = metacore/rtables/tfrmt/magrittr/jsonlite；ecosystem = pharmaverse |

@@ -80,7 +80,7 @@ ct-sas2r 是 **SAS→R 移植枢纽（hub）**，不是领域构建技能。它�
 ## Test Infrastructure
 
 - CTQA 套件：`tests/ctqa/`，报告落在 `tests/_ctqa_reports/`。
-- 结果契约：`references/check_result_contract.md`；`scripts/check_result.py` 做结果结构校验。
+- 结果契约：`references/check_result_contract.md`；`ct-base/scripts/check_result.py` 做结果结构校验。
 - 工作台结构闸门：`ct-base/scripts/wb_ui_check.py --root .`（C1–C12，P1 阻断发布）。
 
 ## 已知坑
