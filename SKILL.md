@@ -4,7 +4,7 @@ displayName: SAS-to-R Migration Hub / SAS→R 移植枢纽
 name: ct-sas2r
 cn_name: SAS→R 移植枢纽
 invocable: true
-version: 0.9.4
+version: 0.9.5
 required_commands: [Rscript, python]
 summary: SAS→R 移植与等价验证枢纽，覆盖评估→转化→核验→修复全流程：分析 SAS 资产并自动分级、按功能等价生成候选 R 代码、支持双重编程核验与数值分歧归因、按证据修复并打包可追溯验证卷宗；跨临床与金融双领域使用，临床提供 CDISC 与监管递交验证，金融/企业/学术模式按自定义标准核验。
 license: MIT
@@ -167,9 +167,22 @@ Tier 0 可自主产候选 + 等价证据后接受；Tier 1 须人审；Tier 2（
 
 用户报告错误时先复述问题、确认是否允许携带脱敏后的最小信息；仅通过工作台反馈入口提交，不在对话中泄露原始代码或数据。
 
-## 13. 元信息
+## 13. 两种使用形态与后端调用（单一真源）
+
+本技能计算全在服务器 R 后端，本地不含计算引擎。两种使用形态共用**同一份**发信客户端：
+
+| 形态 | 入口 | 如何调后端 |
+|---|---|---|
+| 网页端 | CT 系列统一入口网页（`https://ct.medstatstar.com`），免安装 | 页面经其后端转发到 R 后端 `/run`；`workbench/` 不随技能包发布 |
+| Agent 对话 / 本地集成 | 安装本技能后由智能体按本文件驱动，或 import `adapters` 自行集成 | 统一 `adapters/v2_client.py` 的 `run_envelope()` 发 V2 信封到 `https://ct.medstatstar.com/backend/r/run` |
+
+- **唯一计算入口**：`adapters/v2_client.py`（`run_envelope` / `health` / `available`）。网页端 `workbench/server.py` 与 Agent 端 `adapters/backend_actions.py` 均 import 这一份，无第二套发信实现、无本地降级；端点用 `CT_S2R_V2_ENDPOINT` 可覆盖，鉴权 token 可选（公网端点当前无需 token，如需则设 `CT_R_BEARER_TOKEN`）。
+- **薄兼容层**：`adapters/coze_client.py` 的 `run` / `run_upload` 委托给同一 v2_client，仅为向后兼容保留；`build_envelope` 等纯本地构造/探测工具不变。
+- **无需本地 scripts**：所有计算 action 由服务端承载，权威清单见 `references/ADVANCED.md`「执行位置判定」；后端不可用时显式报错，不回退本地脚本。
+
+## 14. 元信息
 
 - 权威规则：`references/conversion_contract.md`（Tier 契约 + 分歧 §5）、`references/sas_r_equivalence_catalog.md`（等价目录）、`references/validation_sop.md`（验证 SOP）；机器可读规则库在 `config/rules/`。
 - 技术细节、完整脚本清单、命令示例、后端载荷、增强资产与竞品对标：`references/ADVANCED.md`。
 - 历史设计基线：`references/coze_frontend_backend.md` 仅作追溯，不再作为现行部署披露。
-- 版本记录：`CHANGELOG.md`。本技能为 B 档未发布技能，工作台可本机使用，不作为技能包对外发布。
+- 版本记录：`CHANGELOG.md`。本技能为 B 档技能：以 Web 页面免安装使用为主，技能代码默认不对外公开发布；例外发布须作者明确授权（定制 / 本地部署 / 逐技能审批）。
