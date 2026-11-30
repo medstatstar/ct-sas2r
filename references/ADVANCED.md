@@ -5,7 +5,7 @@
 ### 执行位置判定（2026-11-30）
 
 - **后端 action**（确定性计算，权威副本在 `ct-r-backend/src/r_engine/sas2r/lib/`）：`plan` / `catalog` / `inventory` / `macro_scan` / `equivalence_check` / `dataset_validate` / `xpt_define_crosscheck` / `divergence_align` / `format_to_metacore` / `report_to_rtables` / `orchestrate_domains` / `validate_code` / `adjudicate` / `triage`，以及 2026-11-30 迁入的 `cross_dataset_check` / `macro_complexity` / `proc_ast_extract` / `sas_dependency_graph` / `tlf_artifact_audit` / `tlf_block_audit`。本地 `scripts/` 不再保留这些计算脚本。
-- **保留本地 CLI 的例外**：`contract_integrity.py`（action 名 `check_contract`）检查「兄弟叶子技能目录 + SKILL.md 迁移契约」，依赖本机 `skills/` 目录树，云端 R 后端无该目录，保留本地；另 6 个开发/构建/审计工具——`scripts/devtools/build_thin_links.py` / `scripts/devtools/build_transitional_workbench.py` / `scripts/devtools/check_rules_sync.py` / `scripts/devtools/check_evidence_rules.py` / `scripts/devtools/r_locate.R` / `wb_ui_check.py` 类——属开发期资产，既非运行时计算也非网页前端，保留本地由维护者/智能体调用。
+- **保留本地 CLI 的例外**：`contract_integrity.py`（action 名 `check_contract`）检查「兄弟叶子技能目录 + SKILL.md 迁移契约」，依赖本机 `skills/` 目录树，云端 R 后端无该目录，保留本地；另 6 个开发/构建/审计工具——`devtools/build_thin_links.py` / `devtools/build_transitional_workbench.py` / `devtools/check_rules_sync.py` / `devtools/check_evidence_rules.py` / `devtools/r_locate.R` / `wb_ui_check.py` 类——属开发期资产，既非运行时计算也非网页前端，保留本地由维护者/智能体调用。
 - **网页可直调 vs 需智能体**：单文件入参的 `validate_code` / `triage` 已在工作台提供按钮（上传后经 `/api/proxy` → 服务器 R 后端）；`adjudicate` 需要整个证据目录（`--dir`），网页上传通道只支持单文件，改由智能体经服务器后端执行——工作台「查看裁定命令与证据阶梯」按钮提供命令模板。
 - **部署边界**：本地 `ct-r-backend/src/r_engine/sas2r/lib/` 是源码真源；工作台 `/api/proxy` 实际指向公网网关 `https://ct.medstatstar.com/backend/r/run`。新增/更新 action 后必须另行部署到线上 R 后端才会生效，本地改源码不自动生效。
 
@@ -37,7 +37,7 @@
 | `scripts/tlf_artifact_audit.R` | U5/U7 TLF 文件级闸门：RTF 宽表 / PDF %%EOF / PNG IEND / listing 132 列，零行检出 |
 | `ct-r-backend/lib/orchestrate_domains.R` | U8 分域编排：`--plan` 规划 / `--run` 跨域核验聚合 / `--demo`；读 `config/domain_orchestration.json` |
 | `ct-r-backend/lib/validation_bundle.R` | U5 可追溯证据打包：sessionInfo + 各验证产物清单 |
-| `scripts/devtools/r_locate.R` | 打印解析到的 Rscript 路径 |
+| `devtools/r_locate.R` | 打印解析到的 Rscript 路径 |
 | `ct-r-backend/lib/rounding_normalize.R` | 委托 `sas2r::sas_round`，包缺失时内置回退；`--demo` 6/6 含 1.005 |
 | `ct-r-backend/lib/equivalence_check.R` | 委托 `sas2r::compare_datasets` strict profile，输出 CSV 列不变；`--profile strict|lenient` |
 | `scripts/equivalence_check_strict_meta.R` | 严格增强版：`--profile strict_meta` = 1e-8 绝对容差（对标 PROC COMPARE `criterion=1e-8`）+ 列结构闸门；默认 strict/lenient 行为不变 |
@@ -53,8 +53,8 @@
 
 | 文件 | 用途 |
 |---|---|
-| `scripts/devtools/check_rules_sync.py` | 规则库 11 条与两处定稿 md 表一致性机检 |
-| `scripts/devtools/check_evidence_rules.py` | evidence_rules.yml/json 一致 / id 唯一 / 必填字段 / 正则可编译；PyYAML 缺失为 PARTIAL 非 FAIL |
+| `devtools/check_rules_sync.py` | 规则库 11 条与两处定稿 md 表一致性机检 |
+| `devtools/check_evidence_rules.py` | evidence_rules.yml/json 一致 / id 唯一 / 必填字段 / 正则可编译；PyYAML 缺失为 PARTIAL 非 FAIL |
 | `ct-r-backend/lib/contract_integrity.py` | U8 枢纽契约机检：5 域契约齐全 / 叶子技能存在 / verify 脚本可达 / UI handoff 完整 / 无重复 slug；`--demo` 绿/断双场景 |
 | `scripts/_smoke_test.R` | 逐一跑各脚本 `--demo` + 一次真实 equivalence_check，输出 PASS/FAIL 与退出码 |
 | `config/rules/divergences.yml` | 11 类数值分歧机器可读规则库，只读派生自 §6 |
@@ -82,7 +82,7 @@ curl -sS -X POST https://ct.medstatstar.com/backend/r/run \
 ## 3. 跨技能协作与工作台
 
 - 各 CT 技能末尾加「迁移契约」小节，声明「SAS 来源形态 → R 等价输出」映射，重活交本枢纽；入口由 ct-advisor 识别迁移意图后转入。
-- 薄连接采用「机制下沉、内容上收」：`ct-base/workbench/wb-thinlink.js` 由叶子工作台挂载，只做 SAS 来源检测 / 入口提示 / 深链回流；单一真源为本契约 + `domain_orchestration.json` 的 `ui_handoff`，由 `scripts/devtools/build_thin_links.py` 生成 manifest。
+- 薄连接采用「机制下沉、内容上收」：`ct-base/workbench/wb-thinlink.js` 由叶子工作台挂载，只做 SAS 来源检测 / 入口提示 / 深链回流；单一真源为本契约 + `domain_orchestration.json` 的 `ui_handoff`，由 `devtools/build_thin_links.py` 生成 manifest。
 - B 档工作台搭载 `wb-deid-gate.js`（逐字节复制、MD5 一致），以 `WBDeidGate.init({terms, onMapping, onBlock})` 启用；「脱敏与出域闸门」视图承载词表配置 / 占位符映射 / 模拟出域 fail-closed 验证，无 opt-out。
 - 共享资产不复制：`r_consortium_pilot_ref`、`define_xml_kit`、`r_libs.py`、`i18n.py`；校验工具为外部工具，经 `ct-r-backend/lib/xpt_define_crosscheck.R` 调用。
 

@@ -209,4 +209,4 @@ LLM 不改变 Tier 判定主轴，只在 Tier 0/1/2 内部承担"候选产出 / 
 
 ### 6.5 机器可读规则库
 
-`config/rules/divergences.yml` 是 §5 十一类分歧的只读派生镜像，供 prompt 检索与机检；`SKILL.md` §6、本节 §5 的 markdown 表仍是人读真源，改动须同步三处。`scripts/devtools/check_rules_sync.py` 校验一致性。
+`config/rules/divergences.yml` 是 §5 十一类分歧的只读派生镜像，供 prompt 检索与机检；`SKILL.md` §6、本节 §5 的 markdown 表仍是人读真源，改动须同步三处。`devtools/check_rules_sync.py` 校验一致性。

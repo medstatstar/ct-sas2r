@@ -1,7 +1,7 @@
 # ct-sas2r 核心数值分歧规则库（机器可读单一真源）
 # 2026-11-28 从 SKILL.md §6 / conversion_contract.md §5 只读派生。
 # 人读真源仍为上述两处 markdown + references/sas_r_equivalence_catalog.md §2；
-# 改动须三处同步，由 scripts/devtools/check_rules_sync.py 机检。
+# 改动须三处同步，由 devtools/check_rules_sync.py 机检。
 #
 # 2026-11-28 深度优化（基于 sas2r 源码级扫描报告 v2，组件 6）：
 #   每条规则新增 sources{url,accessed,version} / implementation_status / risk / edge_cases，

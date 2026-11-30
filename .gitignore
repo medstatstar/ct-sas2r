@@ -24,7 +24,7 @@ adapters/coze_project/
 tests/
 scripts/tests/
 # ── 开发/构建/审计工具（非运行时依赖，不随技能包发布；2026-11-30）──
-scripts/devtools/
+devtools/
 # ── 内部变更日志（含竞品对照，不随技能包发布；§9.1/§21.9）──
 CHANGELOG.md
 

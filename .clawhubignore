@@ -24,7 +24,7 @@ adapters/coze_project/
 **/ops.md
 tests/
 scripts/tests/
-scripts/devtools/
+devtools/
 CHANGELOG.md
 *.py[cod]
 *.swp

@@ -7,7 +7,7 @@
 # measure per-rule correction success and iterate. Derived from
 # references/sas2r_benchmark_rules.md (10 rules) + catalog_addendum_20261129.md
 # (5 divergences). This is a DERIVED store: fix the reference md first, then
-# resync this file. Cross-checked by scripts/devtools/check_evidence_rules.py.
+# resync this file. Cross-checked by devtools/check_evidence_rules.py.
 version: 1
 source_anchor: "references/sas2r_benchmark_rules.md §2 / catalog_addendum_20261129.md"
 derived_from: "1502 labelled script.R + compare.json; 77 dataset samples"
