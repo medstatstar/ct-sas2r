@@ -8,6 +8,7 @@
 - **保留本地 CLI 的例外**：`contract_integrity.py`（action 名 `check_contract`）检查「兄弟叶子技能目录 + SKILL.md 迁移契约」，依赖本机 `skills/` 目录树，云端 R 后端无该目录，保留本地；另 6 个开发/构建/审计工具——`devtools/build_thin_links.py` / `devtools/build_transitional_workbench.py` / `devtools/check_rules_sync.py` / `devtools/check_evidence_rules.py` / `devtools/r_locate.R` / `wb_ui_check.py` 类——属开发期资产，既非运行时计算也非网页前端，保留本地由维护者/智能体调用。
 - **网页可直调 vs 需智能体**：单文件入参的 `validate_code` / `triage` 已在工作台提供按钮（上传后经 `/api/proxy` → 服务器 R 后端）；`adjudicate` 需要整个证据目录（`--dir`），网页上传通道只支持单文件，改由智能体经服务器后端执行——工作台「查看裁定命令与证据阶梯」按钮提供命令模板。
 - **部署边界**：本地 `ct-r-backend/src/r_engine/sas2r/lib/` 是源码真源；工作台 `/api/proxy` 实际指向公网网关 `https://ct.medstatstar.com/backend/r/run`。新增/更新 action 后必须另行部署到线上 R 后端才会生效，本地改源码不自动生效。
+- **客户端单一真源（2026-11-30）**：全技能只有 `adapters/v2_client.py` 一份发信实现。网页端 `workbench/server.py`、Agent 端 `adapters/backend_actions.py`、兼容层 `adapters/coze_client.py` 全部 import/委托这一份——端点默认值、V2 信封拼装、鉴权与解析逻辑集中单点维护，杜绝多副本漂移。`workbench/v2_client.py` 旧副本已移除。两种使用形态（网页 / Agent 对话）调用同一后端、同一契约。
 
 ## 1. 参考与脚本清单
 

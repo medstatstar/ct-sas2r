@@ -1,14 +1,25 @@
 # SAS→R Migration Hub (ct-sas2r)
 
-- **English guide** → [README.md](./README.md) · **中文指南** → [README_zh-CN.md](./README_zh-CN.md)
+- **English guide** → [README.md](https://github.com/medstatstar/ct-sas2r/blob/main/README.md) · **中文指南** → [README\_zh-CN.md](https://github.com/medstatstar/ct-sas2r/blob/main/README_zh-CN.md)
 
 <div align="center">
   <img src="assets/icon.svg" width="240" height="240" alt="ct-sas2r logo"/>
 </div>
 
-> **Works without installation:** you can also use the basic features of this skill through the ct-series unified web portal at **https://ct.medstatstar.com**.
+## How to Use This Skill
 
-> A SAS→R migration and equivalence verification hub that turns SAS programs, macros and datasets into traceable, verified R deliverables.
+> **Tier: B (confidential input)** ｜ Lifecycle stage: statistical programming and validation. Turns SAS programs, macros and datasets into traceable, verified R deliverables.
+
+Choose one of the following ways to use it:
+
+1. **Web interface (recommended)**: open **https://ct.medstatstar.com** — no installation; guided screens and examples, a shared daily free quota, and data processed on our own server (de-identified before submission).
+2. **Installed skill**: for users embedding assess → translate → verify → fix into their own systems; ships source and calling interfaces. Contact the author for custom / on-prem deployment.
+
+Not sure which to choose? Try the web interface first; install the local skill only when you need local integration.
+
+<p align="center">
+  <img src="assets/screenshots/en/01-home.jpg" width="760" alt="ct-sas2r Workbench home page (English UI)">
+</p>
 
 ## Who This Is For
 
@@ -17,17 +28,6 @@ The `ct-*` clinical-trial skill family covers the full trial lifecycle. This hub
 - **Clinical-trial practitioners at sponsors and CROs** — statistical programmers and validation leads who must move SAS deliverables to R with auditable equivalence evidence.
 - **Enterprise and finance analysts** — teams modernising a SAS estate who need business-rule recovery, tolerance classification and hash-chained evidence under their own validation standard.
 - **Researchers and students** — anyone learning SAS-to-R translation who wants a structured plan and a clear list of numeric divergences before writing code.
-
-## Recommended Ways to Use
-
-This skill is available in two forms. Choose according to your familiarity and integration needs:
-
-| Form | Best for | Notes |
-|---|---|---|
-| **Web interface (strongly recommended for new and casual users)** | First-time users, anyone not yet familiar with the skill, and users who just want results quickly | Open the CT series web portal — no installation needed. Every feature has guided screens and examples, so you can get started without knowing the internals. |
-| **Installed skill (local package)** | Advanced users and anyone embedding the capability into their own systems | Ships source code and calling interfaces so each stage — assess, translate, verify, fix — can be deeply integrated into your business layer. Users fully familiar with all features can use the skill more efficiently and comprehensively this way. |
-
-Not sure which to choose? Run one or two scenarios on the web first; install the local skill only when you need local integration or source-level control.
 
 ## 1. What Can It Do — Scenario Index
 
@@ -99,7 +99,7 @@ Every case below follows the same three-part shape: you say a copy-ready sentenc
 **Assistant replies (sketch):**
 > Returns a key-by-key, column-by-column difference report with the tolerance used. The result is double-programming evidence and still requires a business interpretation.
 
-**🖥️ Workbench:** open **Verification & verdict** → read the equivalence-check command template and item-by-item checklist → read the difference-attribution notes; the real comparison is run by the agent via `equivalence_check.R`. Files are submitted through the upload control, never as local paths.
+**🖥️ Workbench:** open **Verification & verdict** → read the equivalence-check command template and item-by-item checklist → read the difference-attribution notes; the real comparison is run through the verification tool in this conversation. Files are submitted through the upload control, never as local paths.
 
 ### ★★★ Case 5 · Complex routing with a menu
 
@@ -149,18 +149,18 @@ When SAS→R conversion outputs are used for regulatory submissions, the review 
 
 | Evidence | How to produce it |
 |---|---|
-| **Numeric equivalence comparison report** | Run R and SAS on the same dataset in parallel, compare cell by cell, and record the tolerance rules and conclusions of any discrepancy investigation. Recommended tools: `diffdf`, `arsenal::comparedf`, `waldo`, executed automatically in CI. |
+| **Numeric equivalence comparison report** | Run R and SAS on the same dataset in parallel, compare cell by cell, and record the tolerance rules and conclusions of any discrepancy investigation. Use a cell-level comparison utility and run it automatically in continuous integration. |
 | **Methodology difference note** | Explicitly document default-setting differences and how they are reconciled: rounding rules (SAS `ROUND` uses half-up, R `round` uses banker's rounding), missing-value semantics, percentile definitions, sum-of-squares types, tie handling, etc. These differences are "both correct" and must be written into the SAP / analysis specification rather than chased down as bugs afterwards. |
 | **Dual-running protocol** | Keep both result sets and both sign-offs during the parallel period; agree in advance on "how close is equivalent enough" and the rationale; let tools flag differences automatically instead of relying on visual inspection. |
-| **Test evidence** | For each Intended-for-Use package function, build test cases with `testthat` covering input types, missing values, boundary conditions, internal object attributes, single- and multi-parameter combinations, and error/warning triggering. FDA does not prescribe a test-case count; the sponsor determines it based on risk. |
+| **Test evidence** | For each Intended-for-Use package function, build unit-test cases covering input types, missing values, boundary conditions, internal object attributes, single- and multi-parameter combinations, and error/warning triggering. FDA does not prescribe a test-case count; the sponsor determines it based on risk. |
 
 ### 4.2 Package and Tooling Validation Evidence
 
 | Framework | Evidence provided |
 |---|---|
 | **R Validation Hub white paper** *A Risk-Based Approach for Assessing R Package Accuracy within a Validated Infrastructure* (2020) | Three core elements: **accuracy, reproducibility, traceability**. Separates environment validation (GAMP change control) from package validation; only packages actually loaded (Intended for Use) undergo risk assessment, while transitive Imports only need reproducibility management; four assessment criteria: Purpose / Maintenance Good Practice / Community Usage / Testing. |
-| **`{riskmetric}` + `{riskassessment}`** | Objective quality metrics + judgement by a qualified assessor and reviewer (a single aggregate score is deliberately avoided so as not to hide the judgement an auditor needs to see). High-risk packages require documented usage requirements and corresponding tests; base/recommended core packages are treated as low risk. |
-| **Environment freeze** | Pin dependencies with `renv`, serve dated snapshots via Posit Package Manager, and use containerisation for long-term retention; the snapshot itself becomes part of the reproducibility record. OS updates must trigger reassessment. |
+| **Objective quality assessment** | Objective quality metrics + judgement by a qualified assessor and reviewer (a single aggregate score is deliberately avoided so as not to hide the judgement an auditor needs to see). High-risk packages require documented usage requirements and corresponding tests; base/recommended core packages are treated as low risk. |
+| **Environment freeze** | Pin dependencies, serve dated package snapshots, and use containerisation for long-term retention; the snapshot itself becomes part of the reproducibility record. OS updates must trigger reassessment. |
 | **Change management** | Adopt a fixed package-upgrade cadence (e.g. every 6–12 months) so breaking changes do not invalidate previously validated programs. |
 
 ### References
@@ -186,7 +186,7 @@ Safe preview is the default: the assistant first produces a plan and candidate c
 
 In short: content-level clinical data never leaves the project boundary; only sanitised parameters and request metadata are sent, and only after an authorised action.
 
-**Version**: v0.9.4 | **License**: MIT | **Authors**: medstatstar, phoe-zip
+**Version**: v0.9.6 | **License**: MIT | **Authors**: medstatstar, phoe-zip
 
 For feature requests, bug reports, or other feedback, feel free to contact the author directly at medstatstar@gmail.com (Wintone Zhang / 张文彤).
 

@@ -36,9 +36,11 @@ import os
 import sys
 from typing import Any, Dict
 
-# Reuse the workbench single-channel client (V2 five-key envelope, no fallback).
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from workbench.v2_client import run_envelope, V2BackendError  # noqa: E402
+# 复用全技能唯一计算客户端（V2 五键信封，no fallback）。
+# 旧写法 `from workbench.v2_client import ...` 依赖被发布排除的 workbench/，
+# 发布后会 ImportError；v2_client.py 已上收到 adapters/，两端共用同一份。
+# 本模块与 v2_client 同目录，直接同级 import 即可，不依赖任何包外路径。
+from v2_client import run_envelope, V2BackendError  # noqa: E402
 
 ALLOWED_ACTIONS = ("validate_code", "adjudicate", "triage", "check_contract")
 
@@ -47,7 +49,7 @@ def call(action: str, params: Dict[str, Any], skill_version: str = "") -> Dict[s
     """Call one backend validation action. No algorithm, no fallback here."""
     if action not in ALLOWED_ACTIONS:
         raise ValueError("unknown action: %s (allowed: %s)" % (action, ",".join(ALLOWED_ACTIONS)))
-    return run_envelope(action, params or {}, skill_version)
+    return run_envelope(action, params or {}, skill_version, entry_point="agent")
 
 
 def demo() -> int:
