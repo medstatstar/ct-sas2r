@@ -102,10 +102,15 @@ def _sanitize_feedback(feedback: Any) -> Dict[str, Any]:
 
 
 def run_envelope(action: str, params: Dict[str, Any], skill_version: str = "",
-                 feedback: Any = None, entry_point: str = "workbench") -> Dict[str, Any]:
+                 feedback: Any = None, entry_point: str = "workbench",
+                 timeout_sec: float | None = None) -> Dict[str, Any]:
     """发 V2 信封到后端。entry_point 标注调用来源，供服务端日志区分：
     workbench（网页端）/ agent（Agent 对话与 CLI）/ integration（本地集成）。
-    默认 workbench 保持网页端既有行为不变。"""
+    默认 workbench 保持网页端既有行为不变。
+
+    timeout_sec：单次调用等待上限，缺省用模块常量 _TIMEOUT_SEC(600)。
+    调用方可按「本轮是否有本地兜底」收紧预算——例如工作台 LLM 三角色设 25s，
+    超即中止并转本地执行，而不是让用户白等满 600s。"""
     ep = endpoint()
     _assert_run_endpoint(ep)
     meta: Dict[str, Any] = {"query_origin": _query_origin(), "entry_point": entry_point}
@@ -125,8 +130,9 @@ def run_envelope(action: str, params: Dict[str, Any], skill_version: str = "",
     req = urllib.request.Request(
         ep, data=json.dumps(envelope, ensure_ascii=False).encode("utf-8"),
         headers=headers, method="POST")
+    wait = _TIMEOUT_SEC if timeout_sec is None else max(1, int(timeout_sec))
     try:
-        with urllib.request.urlopen(req, timeout=_TIMEOUT_SEC) as r:
+        with urllib.request.urlopen(req, timeout=wait) as r:
             payload = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         detail = ""

@@ -57,3 +57,5 @@ references/rating_advisor_mode_handoff_*.md
 references/p21_validator_reverse_engineering.md
 references/rea_reverse_engineering_methodology.md
 domain_skills/
+# 网页工作台服务端依赖，技能端零引用；.R 扩展本就被平台丢弃
+scripts/dataset_meta.R

@@ -22,8 +22,13 @@ Actions exposed (must be implemented on the R backend):
   triage         -- divergence explanation/accepted/deviation classification
   check_contract -- U8 thin-contract integrity across the 5 CT leaf skills
 
-Usage:
-  python backend_actions.py --action validate_code --params-json '{"code":"...","lang":"sas"}'
+Usage（参数契约以后端 run_sas2r.R 为准；单文件入参一律 base64 内嵌 files_upload，
+      后端按 file_map 把落盘路径注入对应键 code_file / report_csv）：
+  python backend_actions.py --action validate_code --params-json '{"lang":"r","files_upload":[{"filename":"candidate.R","b64":"<base64>"}],"file_map":{"code_file":"candidate.R"}}'
+  python backend_actions.py --action triage --params-json '{"files_upload":[{"filename":"report.csv","b64":"<base64>"}],"file_map":{"report_csv":"report.csv"}}'
+  # adjudicate 是「整个证据目录」型 action（非单文件上传）：evidence_dir 须为后端侧已存在的
+  # 证据目录（前序 action 产物，如 equivalence_check 的 --out）；本机/CLI 无法凭空创建。
+  python backend_actions.py --action adjudicate --params-json '{"evidence_dir":"<后端已存在的证据目录>","domain":"clinical"}'
   python backend_actions.py --demo   # offline self-test of envelope building only
 
 Exit: 0 on ok; 3 on backend unavailable/error (structured error to stderr).

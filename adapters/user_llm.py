@@ -63,6 +63,7 @@ __all__ = [
     "resolve_url",
     "normalize_messages",
     "call_chat",
+    "call_chat_raw",
     "build_messages_from_action",
     "set_action_translator",
     "DEFAULT_TRANSLATOR",
@@ -232,6 +233,38 @@ def call_chat(cfg: dict, messages: list[dict], temperature: float | None = None,
     if not is_valid(cfg):
         raise ValueError("用户大模型配置不完整（需 base_url / api_key / model）")
     fmt = resolve_api_format(cfg)
+    resp = call_chat_raw(cfg, messages, temperature, timeout)
+    if fmt == "anthropic":
+        blocks = resp.get("content")
+        if isinstance(blocks, list):
+            text = "".join(str(b.get("text") or "") for b in blocks
+                           if isinstance(b, dict) and b.get("type") in (None, "text"))
+            if text:
+                return text
+        raise RuntimeError("端点响应缺少 content[].text（Anthropic /v1/messages 格式）：%s" % str(resp)[:300])
+    try:
+        return resp["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError) as e:
+        raise RuntimeError("端点响应缺少 choices[0].message.content：%s" % str(resp)[:300]) from e
+
+
+def call_chat_raw(cfg: dict, messages: list[dict], temperature: float | None = None,
+                  timeout: int = 120) -> dict:
+    """发请求并返回**完整响应体**（含 usage / choices），供计量与预算判定使用。
+
+    2026-12-01 新增：call_chat 只返回文本字符串，导致 ct-sas2r 等需要 `usage`
+    做 token 预算的调用方永远拿不到计量（`_extract_usage` 恒返回 unavailable，
+    max_tokens 预算判定形同虚设）。本函数保留完整响应，异常语义与 call_chat 一致。
+    只想要文本的调用方继续用 call_chat，行为完全不变。
+    """
+    if not is_valid(cfg):
+        raise ValueError("用户大模型配置不完整（需 base_url / api_key / model）")
+    # 准则预算常量（两种 API 格式共用；降级重试需要）
+    try:
+        from workbench.llm_config import CUSTOM_MODEL_REASONING_BUDGET as _budget
+    except Exception:  # noqa: BLE001
+        _budget = 1_000_000
+    fmt = resolve_api_format(cfg)
     url = resolve_url(cfg["base_url"], fmt)
     if fmt == "anthropic":
         body = _anthropic_payload(cfg, messages, temperature)
@@ -245,28 +278,85 @@ def call_chat(cfg: dict, messages: list[dict], temperature: float | None = None,
             # cfg.temperature 优先，否则用调用方传入的 temperature，最后兜底 0.3
             "temperature": _temperature(cfg, temperature),
         }
+        # 2026-12-01 修复：max_tokens 透传。此前 OpenAI 路径从不发 max_tokens，
+        # 导致 llm_config profile 里的 maxTokens（fast=4096 / comprehensive=2048）
+        # 成为死配置；端点默认输出上限偏小时长回答会被静默截断，截断后 JSON 解析
+        # 失败走规则回退（engine=unavailable），现象是「无 LLM 结果」而非报错，极难定位。
+        # 缺省（未配置或非正数）仍不传，保持老配置行为完全不变。
+        try:
+            _max_tokens = int(cfg.get("max_tokens") or 0)
+        except (TypeError, ValueError):
+            _max_tokens = 0
+        if _max_tokens > 0:
+            body["max_tokens"] = _max_tokens
+
+        # ── 2026-12-01 家族统一准则：推理默认关闭（reasoning policy）────────
+        # 用户裁定：默认模型（hy4-flash / LongCat-2.5）一律关推理；显式允许也只能
+        # 最低档。自定义模型（用户自带端点）预留 1M 推理预算，防推理吃光输出预算。
+        # 实现位于 ct-base.workbench.llm_config；此处做 best-effort 调用，导入失败
+        # 时采用内联兜底，绝不因准则模块缺失而阻断调用。
+        try:
+            from workbench.llm_config import (
+                reasoning_params as _rp, is_default_model as _idm,
+                allow_reasoning_enabled as _are,
+            )
+        except Exception:  # noqa: BLE001 - 兼容旧副本无 llm_config 的场景
+            def _rp(model, allow, is_custom):
+                return {"type": "enabled", "reasoning_effort": "low"} if allow else {"type": "disabled"}
+            def _idm(model):
+                m = str(model or "").lower()
+                return any(x in m for x in ("longcat", "hy4", "flash"))
+            def _are(cfg):
+                return str((cfg or {}).get("allow_reasoning", "")).strip().lower() in ("1", "true", "yes", "on")
+
+        _model = str(cfg.get("model") or "")
+        _allow = _are(cfg)
+        _custom = not _idm(_model)
+        # 注入推理控制参数（OpenAI 兼容：thinking.type = disabled | enabled）
+        _rp_params = _rp(_model, _allow, _custom)
+        if _rp_params:
+            body["thinking"] = _rp_params
+        if _allow:
+            body["reasoning_effort"] = "low"
+        # 自定义模型预留推理预算：仅当未显式给 max_tokens 且未给 reasoning budget 时
+        # 放大到 1M；显式 max_tokens 永远优先，不覆盖调用方意图。
+        if _custom and _max_tokens <= 0 and not cfg.get("reasoning_budget"):
+            body["max_tokens"] = _budget
         headers = {"Authorization": "Bearer " + cfg["api_key"],
                    "Content-Type": "application/json"}
-    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    # 发送：准则注入字段（thinking / 1M max_tokens）若被端点拒绝（400/422），
+    # 自动降级重试一次——去掉这些可选字段，保证"准则不阻断调用"的兼容底线。
+    _sent_body = dict(body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            resp = json.loads(r.read().decode("utf-8"))
+        data = json.dumps(_sent_body, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                resp = json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            raw = e.read().decode("utf-8", "replace")
+            # 仅对准则新增字段做降级；其余 HTTP 错误原样抛（不掩盖鉴权/额度等问题）
+            _policy_keys = ("thinking", "reasoning_effort")
+            _has_policy = any(k in _sent_body for k in _policy_keys) or (
+                _sent_body.get("max_tokens") == _budget)
+            if e.code in (400, 422) and _has_policy:
+                retry = dict(body)
+                for k in _policy_keys:
+                    retry.pop(k, None)
+                if retry.get("max_tokens") == _budget:
+                    retry.pop("max_tokens", None)
+                data2 = json.dumps(retry, ensure_ascii=False).encode("utf-8")
+                req2 = urllib.request.Request(url, data=data2, headers=headers, method="POST")
+                with urllib.request.urlopen(req2, timeout=timeout) as r2:
+                    resp = json.loads(r2.read().decode("utf-8"))
+            else:
+                raise RuntimeError("HTTP %d: %s" % (e.code, raw[:500])) from e
     except urllib.error.HTTPError as e:
         raw = e.read().decode("utf-8", "replace")
         raise RuntimeError("HTTP %d: %s" % (e.code, raw[:500])) from e
-    if fmt == "anthropic":
-        blocks = resp.get("content") if isinstance(resp, dict) else None
-        if isinstance(blocks, list):
-            text = "".join(str(b.get("text") or "") for b in blocks
-                           if isinstance(b, dict) and b.get("type") in (None, "text"))
-            if text:
-                return text
-        raise RuntimeError("端点响应缺少 content[].text（Anthropic /v1/messages 格式）：%s" % str(resp)[:300])
-    try:
-        return resp["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError) as e:
-        raise RuntimeError("端点响应缺少 choices[0].message.content：%s" % str(resp)[:300]) from e
+    if not isinstance(resp, dict):
+        raise RuntimeError("端点响应不是 JSON 对象：%s" % str(resp)[:300])
+    return resp
 
 
 # ---------------------------------------------------------------------------

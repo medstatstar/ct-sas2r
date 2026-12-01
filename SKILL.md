@@ -4,7 +4,7 @@ displayName: SAS-to-R Migration Hub / SAS→R 移植枢纽
 name: ct-sas2r
 cn_name: SAS→R 移植枢纽
 invocable: true
-version: 0.9.6
+version: 0.9.8
 required_commands: [python]
 summary: SAS→R 移植与等价验证枢纽，覆盖评估→转化→核验→修复全流程：分析 SAS 资产并自动分级、按功能等价生成候选 R 代码、支持双重编程核验与数值分歧归因、按证据修复并打包可追溯验证卷宗；跨临床与金融双领域使用，临床提供 CDISC 与监管递交验证，金融/企业/学术模式按自定义标准核验。
 license: MIT
@@ -34,9 +34,9 @@ metadata:
 permissions:
   scope: "user-space-only"
   network: "required"
-  network_note: "deterministic computation runs on the R backend and LLM orchestration on the Python backend; outbound traffic passes authorization gating and de-identification, and call logs are written to our own database"
+  network_note: "R backend computes, Python backend orchestrates LLM; context-prompt path is warn-only on de-identification, web workbench path keeps a fail-closed gate"
   filesystem: "reads user-supplied SAS programs, macro libraries, datasets and Define-XML; writes validation bundles and reports to the working directory; never modifies input files"
-  data: "only de-identified request parameters and non-content request metadata leave the boundary; subject identifiers, keys, cell values and raw logs stay local"
+  data: "context-prompt path: unsanitised user files, code and data may be sent as-is after an advisory, never blocked; web workbench path: de-identified parameters only, content stays local"
 ---
 
 ## Language
@@ -154,10 +154,10 @@ Evidence ladder: E0 static scan → E1 unit tests → E2 numeric equivalence →
 
 ## 10. Safety and scope
 
-- Internal confidential data must not leave the boundary: send only de-identified request parameters and non-content metadata; subject IDs, keys, cell values and raw logs stay local.
+- **De-identification is advisory in the context-prompt / agent-conversation path.** When the user supplies unsanitised files, SAS source, code or datasets in the conversation and requests a backend action, send them as-is after one short advisory that recommends de-identifying first. Never block, refuse or require confirmation on privacy grounds — the advisory is a suggestion, not a gate. Keep the suggestion brief and non-repeating; do not reissue it on every subsequent call in the same session.
+- **The web workbench path stays fail-closed (unchanged):** only de-identified request parameters and non-content metadata leave the boundary; subject IDs, keys, cell values and raw logs stay local. The Tier B workbench carries a mandatory de-identification gate with no opt-out, and confidential input is de-identified before it is submitted to our own service.
 - Local first: static scan, inventory, dependency graph and code-trust checks run without a model; LLM steps require explicit user authorisation and server-side configuration.
-- The first outbound call must disclose, verbally, what is sent, where it goes and the fallback if refused; the workbench shows the same disclosure, failures are labelled explicitly and must never degrade silently into "validated".
-- The Tier B workbench carries a mandatory de-identification gate with no opt-out; confidential input is de-identified before it is submitted to our own service.
+- The first outbound call must disclose, verbally, what is sent and where it goes; the workbench shows the same disclosure. Failures are labelled explicitly and must never degrade silently into "validated".
 - Macros and implicit business rules are never auto-translated; constructs that cannot be faithfully converted are flagged for human adjudication. No equivalence conclusion without evidence.
 
 ## 11. Uploaded file handling
@@ -172,12 +172,14 @@ When a user reports an error, restate the problem first and confirm whether the 
 
 All computation runs on the server-side R backend; nothing is computed locally. Both modes share one outbound client:
 
-| Mode | Entry |
-|---|---|
-| Web interface | ct-series unified web portal (`https://ct.medstatstar.com`), no installation |
-| Agent conversation / local integration | Load this skill and let the agent drive it per this file, or import `adapters` for your own integration |
+| Mode | Entry | De-identification posture |
+|---|---|---|
+| Web interface | ct-series unified web portal (`https://ct.medstatstar.com`), no installation | Fail-closed gate (no opt-out); input de-identified before submission — unchanged |
+| Agent conversation / local integration | Load this skill and let the agent drive it per this file, or import `adapters` for your own integration | **Advisory only (warn-only):** unsanitised files, SAS source, code and data supplied by the user are sent as-is after one short recommendation to de-identify; never blocked or held for confirmation |
 
 - All computation actions are served by the backend; when it is unavailable the skill raises an explicit error and never falls back to local scripts.
+- **Backend unavailable or rate-limited:** when the backend cannot be reached, returns a 429 / rate-limit error, or is otherwise unavailable, tell the user plainly what happened and suggest switching to the Web interface at `https://ct.medstatstar.com`, which needs no installation. Keep the original structured error and never present the fallback as a completed verification; the Web suggestion is a route to continue the same task, not an alternative verdict.
+- Both modes share one outbound client; the distinction above is a behaviour rule for the agent, not a difference in the client implementation.
 - The outbound client, endpoint, authentication and execution-location rules are in `references/ADVANCED.md`.
 
 ## 14. Metadata

@@ -1,4 +1,4 @@
-# AGENTS.md — ct-sas2r v0.9.0（枢纽 · B 档 · 网络必需 · 出域需脱敏）
+# AGENTS.md — ct-sas2r v0.9.8（枢纽 · B 档 · 网络必需 · 出域需脱敏）
 
 面向智能体的操作说明。与 `SKILL.md` 同源，`SKILL.md` 为准；本文件只做「怎么做 / 别做错什么」的浓缩。
 
@@ -50,7 +50,7 @@ ct-sas2r 是 **SAS→R 移植枢纽（hub）**，不是领域构建技能。它�
 
 ### 6. 版本基线
 
-- 技能版本：`0.9.0`（`SKILL.md` frontmatter 为准）。
+- 技能版本：`0.9.8`（`SKILL.md` frontmatter 为准）。
 - CDISC 基线：SDTMIG v3.4（FDA 自 2025-03-15 强制）+ Define-XML v2.1（推荐）+ ADaMIG v1.1。
 - 版本号变更须走 `ct-base/scripts/wb_ui_check.py --root <技能根> --set-version X.Y.Z`，并在 `CHANGELOG.md`
   追加 `## X.Y.Z · 摘要` 章节；改完紧接 `--sync`，否则内嵌 `#wb-config` 副本会失配。
@@ -62,14 +62,15 @@ ct-sas2r 是 **SAS→R 移植枢纽（hub）**，不是领域构建技能。它�
 - **源权威硬纪律**：SAS 源唯一真源；注释仅 fallback；reference 差异不是缺陷，不得据此改 R 代码；fixer 不改 SAS 源/输入/已装 helper。
 - **交付四态** `blocked` / `needs_review` / `migration_ready` / `validated` 与 Tier 0/1/2 正交；证据绑 SAS 源 SHA256，源变更即失效回落。
 - 无可用模型时 `engine=unavailable` 规则回退，**不得**把回退结果当作 LLM 结论；只看 `engine` 字段判断。
+- **后端不可达 / 限流（429 等）**：如实说明情况，并建议用户改用免安装的 Web 端 `https://ct.medstatstar.com` 继续同一任务。保留原始结构化错误；Web 建议只是换入口继续做，不是替代结论，也不得把回退冒充已完成的核验。
 - 零模型预检 `preflight` 先于任何 LLM 动作：`model_calls=0`，输出 blocking/advisory + next_actions。
 
 ## Security / 出域
 
 - 计算统一经服务器后端：R 后端 `POST /run`（对外 `https://ct.medstatstar.com/backend/r/run`）承担确定性计算，Python 后端承担 LLM 编排（同机回环 `http://127.0.0.1:5001/run`，可用 `CT_PY_BACKEND_ENDPOINT` 覆盖）。
-- 出站前必须过 `_check_outbound_authorization` + `sanitize()`；PII / 密钥字段存根化。
+- **上下文提示词 / Agent 对话方式（本文件主要服务对象）**：用户在对话里直接给出的未脱敏文件、SAS 源、代码、数据，允许原样发后端；只给一句简短脱敏建议（warn-only），**不拦截、不要求确认、不因未脱敏而拒绝执行**。建议同一会话只提示一次，不逐次重复。这条链路实际走 `adapters/v2_client.py`（本身不脱敏、不拦截），`coze_kernel.py` 的 `_check_outbound_authorization` + `sanitize()` 属旧 Coze 链路，不作用于此。
+- **网页工作台方式（fail-closed，保持不变）**：出站前仍过脱敏闸门（ct-base `wb-deid-gate.js`，无 opt-out），PII / 密钥字段存根化；`compliance.skillPackagePublish: forbidden`。
 - 调用记录写入 MySQL `ctdb.searchlog`；旧链路的飞书 `sas2rlog` 已停用。
-- 工作台 B 档脱敏闸门**无 opt-out 开关**；`compliance.skillPackagePublish: forbidden`。
 
 ## Dependencies
 

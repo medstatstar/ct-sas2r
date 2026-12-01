@@ -72,3 +72,7 @@ references/p21_validator_reverse_engineering.md
 references/rea_reverse_engineering_methodology.md
 # 领域知识包 INDEX 含竞品来源路径，且属触发式内部资产
 domain_skills/
+
+# ── 2026-12-01：dataset_meta.R 是网页工作台服务端依赖（server.py 读 SAS 数据集结构），
+# 技能端（Agent/CLI）零引用；SkillHub 本就丢弃 .R 扩展。显式排除，避免误入库/误发布。
+scripts/dataset_meta.R
