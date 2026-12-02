@@ -64,6 +64,7 @@ __all__ = [
     "normalize_messages",
     "call_chat",
     "call_chat_raw",
+    "stream_chat",
     "build_messages_from_action",
     "set_action_translator",
     "DEFAULT_TRANSLATOR",
@@ -357,6 +358,178 @@ def call_chat_raw(cfg: dict, messages: list[dict], temperature: float | None = N
     if not isinstance(resp, dict):
         raise RuntimeError("端点响应不是 JSON 对象：%s" % str(resp)[:300])
     return resp
+
+
+# ---------------------------------------------------------------------------
+# 流式输出（SSE）：逐增量 yield 文本，供工作台前端实时渲染（2026-12-02 新增）
+# ---------------------------------------------------------------------------
+def stream_chat(cfg: dict, messages: list[dict], temperature: float | None = None,
+                timeout: int = 1200):
+    """直连用户端点并以 SSE 流式返回文本增量（生成器）。
+
+    产出协议（每项为 dict）：
+      {"type": "delta", "text": "..."}       —— 一段正文增量
+      {"type": "done",  "usage": {...}, "reasoning_tokens": int|None}  —— 结束+计量
+      {"type": "error", "error": "..."}      —— 流中错误（不抛穿，前端可优雅收尾）
+
+    设计约束：
+    - 与 call_chat_raw 同一份鉴权/URL/推理准则/降级策略，仅强制 stream=true；
+      端点若忽略 stream 返回普通 JSON，退化为「一次性整段 delta + done」，不报错。
+    - OpenAI 兼容：payload["stream"]=true，读 choices[0].delta.content；
+      末尾 Usage 若端点支持 stream_options.include_usage 则并入 done。
+    - Anthropic 原生：payload["stream"]=true，读 content_block_delta.delta.text；
+      message_delta.usage 并入 done。
+    - 超时语义与 call_chat_raw 完全一致（urlopen timeout），逐行读时同样受该
+      socket 超时约束；长连接空闲过久会由端点/网关先行断开，属预期。
+    - 密钥绝不入日志/产出；产出仅正文与计量。
+    """
+    if not is_valid(cfg):
+        raise ValueError("用户大模型配置不完整（需 base_url / api_key / model）")
+    fmt = resolve_api_format(cfg)
+    url = resolve_url(cfg["base_url"], fmt)
+    try:
+        from workbench.llm_config import CUSTOM_MODEL_REASONING_BUDGET as _budget
+    except Exception:  # noqa: BLE001
+        _budget = 1_000_000
+
+    if fmt == "anthropic":
+        body = _anthropic_payload(cfg, messages, temperature)
+        headers = {"x-api-key": cfg["api_key"],
+                   "anthropic-version": _ANTHROPIC_VERSION,
+                   "Content-Type": "application/json"}
+    else:
+        body = {
+            "model": cfg["model"],
+            "messages": normalize_messages(cfg, messages),
+            "temperature": _temperature(cfg, temperature),
+        }
+        try:
+            _max_tokens = int(cfg.get("max_tokens") or 0)
+        except (TypeError, ValueError):
+            _max_tokens = 0
+        if _max_tokens > 0:
+            body["max_tokens"] = _max_tokens
+        try:
+            from workbench.llm_config import (
+                reasoning_params as _rp, is_default_model as _idm,
+                allow_reasoning_enabled as _are,
+            )
+        except Exception:  # noqa: BLE001
+            def _rp(model, allow, is_custom):
+                return {"type": "enabled", "reasoning_effort": "low"} if allow else {"type": "disabled"}
+            def _idm(model):
+                m = str(model or "").lower()
+                return any(x in m for x in ("longcat", "hy4", "flash"))
+            def _are(cfg):
+                return str((cfg or {}).get("allow_reasoning", "")).strip().lower() in ("1", "true", "yes", "on")
+        _model = str(cfg.get("model") or "")
+        _allow = _are(cfg)
+        _custom = not _idm(_model)
+        _rp_params = _rp(_model, _allow, _custom)
+        if _rp_params:
+            body["thinking"] = _rp_params
+        if _allow:
+            body["reasoning_effort"] = "low"
+        if _custom and _max_tokens <= 0 and not cfg.get("reasoning_budget"):
+            body["max_tokens"] = _budget
+        headers = {"Authorization": "Bearer " + cfg["api_key"],
+                   "Content-Type": "application/json"}
+
+    # 强制流式 + 请求末尾 usage（端点不支持时会被忽略，无副作用）
+    body["stream"] = True
+    if fmt != "anthropic":
+        body["stream_options"] = {"include_usage": True}
+
+    def _send(req_body):
+        data = json.dumps(req_body, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        return urllib.request.urlopen(req, timeout=timeout)
+
+    try:
+        try:
+            resp = _send(body)
+        except urllib.error.HTTPError as e:
+            raw = e.read().decode("utf-8", "replace")
+            _policy_keys = ("thinking", "reasoning_effort")
+            _has_policy = any(k in body for k in _policy_keys) or body.get("max_tokens") == _budget
+            if e.code in (400, 422) and _has_policy:
+                retry = dict(body)
+                for k in _policy_keys:
+                    retry.pop(k, None)
+                if retry.get("max_tokens") == _budget:
+                    retry.pop("max_tokens", None)
+                resp = _send(retry)          # 降级重试：去掉可选准则字段
+            else:
+                raise RuntimeError("HTTP %d: %s" % (e.code, raw[:500])) from e
+
+        usage: dict = {}
+        rt: int | None = None
+        saw_text = False
+        with resp:
+            for raw_line in resp:
+                try:
+                    line = raw_line.decode("utf-8", "replace").strip()
+                except Exception:  # noqa: BLE001
+                    continue
+                if not line or line.startswith(":"):
+                    continue
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(payload)
+                except Exception:  # noqa: BLE001 - 非 JSON data 行忽略
+                    continue
+
+                # 端点忽略 stream、直接返回整段 JSON（非 SSE）：退化为一次性输出。
+                # 判据必须要求 choices[0].message.content 非空——普通 SSE delta 帧
+                # 只有 choices[0].delta，不能误命中（否则 delta 文本会被整段分支吞掉）。
+                _ch0 = (obj.get("choices") or [{}])[0] if isinstance(obj.get("choices"), list) else {}
+                _whole = (_ch0.get("message") or {}).get("content") if isinstance(_ch0, dict) else None
+                if isinstance(_whole, str) and _whole.strip():
+                    saw_text = True
+                    yield {"type": "delta", "text": _whole}
+                    u = obj.get("usage") or {}
+                    usage = u
+                    try:
+                        rt = (u.get("completion_tokens_details") or {}).get("reasoning_tokens")
+                    except Exception:  # noqa: BLE001
+                        rt = None
+                    break
+
+                # OpenAI SSE
+                ch = (obj.get("choices") or [{}])[0]
+                delta = (ch.get("delta") or {}) if isinstance(ch, dict) else {}
+                piece = delta.get("content") if isinstance(delta, dict) else None
+                if piece:
+                    saw_text = True
+                    yield {"type": "delta", "text": piece}
+                if obj.get("usage"):                     # stream_options.include_usage
+                    usage = obj["usage"]
+                    try:
+                        rt = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+                    except Exception:  # noqa: BLE001
+                        rt = None
+
+                # Anthropic SSE
+                if obj.get("type") == "content_block_delta":
+                    d = obj.get("delta") or {}
+                    piece = d.get("text") if isinstance(d, dict) else None
+                    if piece:
+                        saw_text = True
+                        yield {"type": "delta", "text": piece}
+                elif obj.get("type") == "message_delta":
+                    usage = obj.get("usage") or usage
+                    try:
+                        rt = (usage.get("output_tokens_details") or {}).get("reasoning_tokens")
+                    except Exception:  # noqa: BLE001
+                        rt = None
+
+        yield {"type": "done", "usage": usage, "reasoning_tokens": rt, "had_text": saw_text}
+    except Exception as e:  # noqa: BLE001 - 流中错误作为事件产出，不抛穿消费者
+        yield {"type": "error", "error": "%s: %s" % (type(e).__name__, str(e)[:300])}
 
 
 # ---------------------------------------------------------------------------

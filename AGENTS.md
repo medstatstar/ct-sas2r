@@ -1,4 +1,4 @@
-# AGENTS.md — ct-sas2r v0.9.8（枢纽 · B 档 · 网络必需 · 出域需脱敏）
+# AGENTS.md — ct-sas2r v0.9.9（枢纽 · B 档 · 网络必需 · 出域需脱敏）
 
 面向智能体的操作说明。与 `SKILL.md` 同源，`SKILL.md` 为准；本文件只做「怎么做 / 别做错什么」的浓缩。
 
@@ -47,6 +47,14 @@ ct-sas2r 是 **SAS→R 移植枢纽（hub）**，不是领域构建技能。它�
 - 入口由 ct-advisor 识别「迁移 / 移植」意图后转入。
 - UI 采用「机制下沉、内容上收」：共享组件挂载在叶子工作台，只做 SAS 来源检测 / 入口提示 / 深链回流；
   单一真源是本契约 + `domain_orchestration.json` 的 `ui_handoff`。
+
+
+### 5.1 流式输出（2026-12-02 新增）
+
+- 需要逐块展示时，用 `adapters/backend_actions.py::call_stream()` 或 `adapters/user_llm.py::stream_chat()`；两者的最终返回与一次性调用**逐字一致**，回调只影响展示。
+- `adapters/v2_client.py::run_envelope_stream()` 自动探测后端 `/stream` 能力；不支持时回退一次性，**不得伪造流式 token**。
+- 流式与一次性共用同一份鉴权 / 端点 / 推理准则 / 脱敏姿态；API key 绝不进日志或产出（只有 delta 正文 + usage）。
+- 这是 Agent 侧能力，不改变网页行为与四态裁定（§LLM 编排与交付状态）。
 
 ### 6. 版本基线
 

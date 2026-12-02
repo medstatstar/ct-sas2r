@@ -45,7 +45,7 @@ from typing import Any, Dict
 # 旧写法 `from workbench.v2_client import ...` 依赖被发布排除的 workbench/，
 # 发布后会 ImportError；v2_client.py 已上收到 adapters/，两端共用同一份。
 # 本模块与 v2_client 同目录，直接同级 import 即可，不依赖任何包外路径。
-from v2_client import run_envelope, V2BackendError  # noqa: E402
+from v2_client import run_envelope, run_envelope_stream, V2BackendError  # noqa: E402
 
 ALLOWED_ACTIONS = ("validate_code", "adjudicate", "triage", "check_contract")
 
@@ -55,6 +55,20 @@ def call(action: str, params: Dict[str, Any], skill_version: str = "") -> Dict[s
     if action not in ALLOWED_ACTIONS:
         raise ValueError("unknown action: %s (allowed: %s)" % (action, ",".join(ALLOWED_ACTIONS)))
     return run_envelope(action, params or {}, skill_version, entry_point="agent")
+
+
+def call_stream(action: str, params: Dict[str, Any], skill_version: str = "",
+                on_delta=None, on_stage=None) -> Dict[str, Any]:
+    """流式优先调用（ct-base streaming_output_spec §2，2026-12-02）。
+
+    返回 dict 与 call() 逐字一致；on_delta(piece)/on_stage(stage,note) 仅用于
+    Agent 侧逐块展示。后端不支持 /stream 时 v2_client 内部自动回退一次性。
+    Agent/技能包无需感知后端能力差异。
+    """
+    if action not in ALLOWED_ACTIONS:
+        raise ValueError("unknown action: %s (allowed: %s)" % (action, ",".join(ALLOWED_ACTIONS)))
+    return run_envelope_stream(action, params or {}, skill_version, entry_point="agent",
+                               on_delta=on_delta, on_stage=on_stage)
 
 
 def demo() -> int:

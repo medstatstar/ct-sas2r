@@ -41,6 +41,7 @@ The `ct-*` clinical-trial skill family covers the full trial lifecycle. This hub
 | Delivery verdict | Four delivery states with a traceability dossier | "Judge the delivery state from this evidence bundle." |
 | Next-step skill guide | Points to the right CT skill workbench by SAS artifact type | "The SAS is now R. Which skill should I use next?" |
 | Safe preflight | Zero-model structural check and divergence triggers | "Check whether this SAS source is structurally sound before translation." |
+| Streaming output (agent integration) | Incremental rendering via `call_stream` / `stream_chat`; same final result as one-shot, automatic fallback when the backend has no `/stream` | "Stream the translation result into my UI as it arrives." |
 
 ### Functional Categories at a Glance
 
@@ -186,7 +187,7 @@ Safe preview is the default: the assistant first produces a plan and candidate c
 
 In short: content-level clinical data never leaves the project boundary; only sanitised parameters and request metadata are sent, and only after an authorised action.
 
-**Version**: v0.9.6 | **License**: MIT | **Authors**: medstatstar, phoe-zip
+**Version**: v0.9.9 | **License**: MIT | **Authors**: medstatstar, phoe-zip
 
 For feature requests, bug reports, or other feedback, feel free to contact the author directly at medstatstar@gmail.com (Wintone Zhang / 张文彤).
 

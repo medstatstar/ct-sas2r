@@ -4,7 +4,7 @@ displayName: SAS-to-R Migration Hub / SAS→R 移植枢纽
 name: ct-sas2r
 cn_name: SAS→R 移植枢纽
 invocable: true
-version: 0.9.8
+version: 0.9.9
 required_commands: [python]
 summary: SAS→R 移植与等价验证枢纽，覆盖评估→转化→核验→修复全流程：分析 SAS 资产并自动分级、按功能等价生成候选 R 代码、支持双重编程核验与数值分歧归因、按证据修复并打包可追溯验证卷宗；跨临床与金融双领域使用，临床提供 CDISC 与监管递交验证，金融/企业/学术模式按自定义标准核验。
 license: MIT
@@ -181,6 +181,25 @@ All computation runs on the server-side R backend; nothing is computed locally. 
 - **Backend unavailable or rate-limited:** when the backend cannot be reached, returns a 429 / rate-limit error, or is otherwise unavailable, tell the user plainly what happened and suggest switching to the Web interface at `https://ct.medstatstar.com`, which needs no installation. Keep the original structured error and never present the fallback as a completed verification; the Web suggestion is a route to continue the same task, not an alternative verdict.
 - Both modes share one outbound client; the distinction above is a behaviour rule for the agent, not a difference in the client implementation.
 - The outbound client, endpoint, authentication and execution-location rules are in `references/ADVANCED.md`.
+
+
+## 13.1 Streaming output (agent integration)
+
+Three streaming entry points are available for agent-side integrations that need incremental rendering (2026-12-02):
+
+| Module | API | Use |
+|---|---|---|
+| `adapters/backend_actions.py` | `call_stream(action, params, ...)` | Same actions as `call()`, with `on_delta(piece)` / `on_stage(stage, note)` callbacks |
+| `adapters/user_llm.py` | `stream_chat(cfg, messages, ...)` | SSE generator yielding `{"type":"delta","text":...}` / `done` / `error` dicts |
+| `adapters/v2_client.py` | `run_envelope_stream(...)` | Transport layer; probes `/stream` and falls back to one-shot when the backend does not support it |
+
+Contract guarantees:
+
+- Streaming returns **the same final dict** as the one-shot path — no separate verdict format; the callbacks only affect display.
+- Backend capability is transparent to callers: no `/stream` support means one-shot delivery, never a fabricated token stream.
+- Authentication, endpoint, reasoning discipline and de-identification posture are identical to the one-shot path (§13).
+- API keys never enter logs or yielded items; output carries only text deltas and usage metadata.
+- Streaming is an **Agent-side** capability; it does not change the web interface behaviour or the four delivery states (§9).
 
 ## 14. Metadata
 
