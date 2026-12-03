@@ -1,4 +1,4 @@
-# AGENTS.md — ct-sas2r v0.9.9（枢纽 · B 档 · 网络必需 · 出域需脱敏）
+# AGENTS.md — ct-sas2r v0.9.10（枢纽 · B 档 · 网络必需 · 出域需脱敏）
 
 面向智能体的操作说明。与 `SKILL.md` 同源，`SKILL.md` 为准；本文件只做「怎么做 / 别做错什么」的浓缩。
 
@@ -58,7 +58,7 @@ ct-sas2r 是 **SAS→R 移植枢纽（hub）**，不是领域构建技能。它�
 
 ### 6. 版本基线
 
-- 技能版本：`0.9.8`（`SKILL.md` frontmatter 为准）。
+- 技能版本：`0.9.10`（`SKILL.md` frontmatter 为准）。
 - CDISC 基线：SDTMIG v3.4（FDA 自 2025-03-15 强制）+ Define-XML v2.1（推荐）+ ADaMIG v1.1。
 - 版本号变更须走 `ct-base/scripts/wb_ui_check.py --root <技能根> --set-version X.Y.Z`，并在 `CHANGELOG.md`
   追加 `## X.Y.Z · 摘要` 章节；改完紧接 `--sync`，否则内嵌 `#wb-config` 副本会失配。

@@ -187,7 +187,7 @@ Safe preview is the default: the assistant first produces a plan and candidate c
 
 In short: content-level clinical data never leaves the project boundary; only sanitised parameters and request metadata are sent, and only after an authorised action.
 
-**Version**: v0.9.9 | **License**: MIT | **Authors**: medstatstar, phoe-zip
+**Version**: v0.9.10 | **License**: MIT | **Authors**: medstatstar, phoe-zip
 
 For feature requests, bug reports, or other feedback, feel free to contact the author directly at medstatstar@gmail.com (Wintone Zhang / 张文彤).
 
@@ -198,4 +198,4 @@ For feature requests, bug reports, or other feedback, feel free to contact the a
 > The CT series consists of 20+ skills, organized into **two tiers — A and B** — by "whether the input contains confidential information", providing full coverage of the new-drug clinical trial lifecycle.
 >
 > - **Tier A (non-confidential input)**: the input is ordinary data and involves no confidential information. Tier A skills can run after local installation or be used via the Web interface, and all Tier A skills are published openly on GitHub.
-> - **Tier B (confidential input)**: requires input of clinical-trial data / protocols / CRFs and other information that pharma sponsors must keep strictly confidential. These skills are mainly used via the Web with no installation required (data is mandatorily masked before being sent to cloud services for processing); local installation keeps the entire workflow inside the enterprise boundary, but Tier B skill code is not publicly released by default. For custom / on-prem deployment, please contact the author.
+> - **Tier B (confidential input)**: requires input of clinical-trial data / protocols / CRFs and other information that pharma sponsors must keep strictly confidential. All of these skills use a front-end + back-end service architecture and are mainly used via the Web with no installation required (data is mandatorily masked before being sent to cloud services for processing); local deployment keeps the entire workflow inside the enterprise boundary, but Tier B skills are not publicly released by default. For custom / on-prem deployment, please contact the author.

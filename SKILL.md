@@ -4,7 +4,7 @@ displayName: SAS-to-R Migration Hub / SAS→R 移植枢纽
 name: ct-sas2r
 cn_name: SAS→R 移植枢纽
 invocable: true
-version: 0.9.9
+version: 0.9.10
 required_commands: [python]
 summary: SAS→R 移植与等价验证枢纽，覆盖评估→转化→核验→修复全流程：分析 SAS 资产并自动分级、按功能等价生成候选 R 代码、支持双重编程核验与数值分歧归因、按证据修复并打包可追溯验证卷宗；跨临床与金融双领域使用，临床提供 CDISC 与监管递交验证，金融/企业/学术模式按自定义标准核验。
 license: MIT
